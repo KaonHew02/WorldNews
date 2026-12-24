@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>世界报报看</title>
+<meta name="theme-color" content="#D9E4E0">
+<meta name="apple-mobile-web-app-title" content="世界报报看">
+<link rel="icon" href="/app.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div id="app">
+  <aside id="rail">
+    <a class="brand" href="#/news"><img src="/logo.svg" alt="" class="logo"><img src="/wordmark.svg" alt="世界报报看" class="word"></a>
+    <nav id="nav" aria-label="主目录"></nav>
+    <div id="foot"></div>
+  </aside>
+  <main id="main" tabindex="-1"><div class="wait"><img src="/logo.svg" alt=""><p>正在翻开今天的报纸…</p></div></main>
+  <nav id="tabs" aria-label="主目录"></nav>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/shim_text.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

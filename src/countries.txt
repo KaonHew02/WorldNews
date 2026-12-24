@@ -1,0 +1,199 @@
+MY|马来西亚|大马,吉隆坡,槟城,柔佛,砂拉越,沙巴|Malaysia,Malaysian,Kuala Lumpur,Sarawak,Sabah,Penang,Johor|东南亚|en-MY:en
+SG|新加坡|狮城|Singapore,Singaporean|东南亚|en-SG:en
+TH|泰国|曼谷,清迈,普吉|Thailand,Thai,Bangkok|东南亚|th-TH:th
+VN|越南|河内,胡志明市,富国岛|Vietnam,Vietnamese,Hanoi|东南亚|vi-VN:vi
+ID|印度尼西亚|印尼,雅加达,巴厘岛|Indonesia,Indonesian,Jakarta|东南亚|id-ID:id
+PH|菲律宾|马尼拉|Philippines,Philippine,Filipino,Manila|东南亚|en-PH:en
+KH|柬埔寨|金边|Cambodia,Cambodian,Phnom Penh|东南亚|
+LA|老挝|万象|Laos,Laotian,Vientiane|东南亚|
+MM|缅甸|仰光,内比都|Myanmar,Burmese,Yangon|东南亚|
+BN|文莱|汶莱|Brunei|东南亚|
+TL|东帝汶||Timor-Leste,East Timor|东南亚|
+CN|中国|大陆,北京,上海,广州,深圳,重庆,习近平|China,Chinese,Beijing,Shanghai|东亚|zh-CN:zh-Hans
+HK|香港|港府,港铁,黎智英|Hong Kong|东亚|zh-HK:zh-Hant
+MO|澳门|澳门特区|Macau,Macao|东亚|
+TW|台湾|台北,台中,台南,高雄,赖清德|Taiwan,Taiwanese,Taipei|东亚|zh-TW:zh-Hant
+JP|日本|东京,大阪,北海道,京都|Japan,Japanese,Tokyo,Osaka|东亚|ja-JP:ja
+KR|韩国|首尔,釜山,尹锡悦,李在明|South Korea,South Korean,Seoul,Busan|东亚|ko-KR:ko
+KP|朝鲜|北韩,平壤,金正恩|North Korea,North Korean,Pyongyang|东亚|
+MN|蒙古|乌兰巴托|Mongolia,Mongolian,Ulaanbaatar|东亚|
+IN|印度|新德里,孟买,莫迪|India,Indian,New Delhi,Mumbai,Modi|南亚中亚|en-IN:en
+PK|巴基斯坦|伊斯兰堡,卡拉奇|Pakistan,Pakistani,Islamabad,Karachi|南亚中亚|en-PK:en
+BD|孟加拉国|孟加拉,达卡|Bangladesh,Bangladeshi,Dhaka|南亚中亚|bn-BD:bn
+LK|斯里兰卡|科伦坡|Sri Lanka,Sri Lankan,Colombo|南亚中亚|
+NP|尼泊尔|加德满都|Nepal,Nepali,Nepalese,Kathmandu|南亚中亚|
+BT|不丹||Bhutan,Bhutanese|南亚中亚|
+MV|马尔代夫||Maldives,Maldivian|南亚中亚|
+AF|阿富汗|喀布尔,塔利班|Afghanistan,Afghan,Kabul,Taliban|南亚中亚|
+KZ|哈萨克斯坦|阿斯塔纳|Kazakhstan,Kazakh,Astana|南亚中亚|
+UZ|乌兹别克斯坦|塔什干|Uzbekistan,Uzbek,Tashkent|南亚中亚|
+KG|吉尔吉斯斯坦|比什凯克|Kyrgyzstan,Kyrgyz,Bishkek|南亚中亚|
+TJ|塔吉克斯坦|杜尚别|Tajikistan,Tajik|南亚中亚|
+TM|土库曼斯坦||Turkmenistan,Turkmen|南亚中亚|
+IL|以色列|特拉维夫,耶路撒冷,内塔尼亚胡|Israel,Israeli,Tel Aviv,Netanyahu|中东|he-IL:he
+PS|巴勒斯坦|加沙,约旦河西岸,哈马斯|Palestine,Palestinian,Gaza,West Bank,Hamas|中东|
+IR|伊朗|德黑兰|Iran,Iranian,Tehran|中东|
+IQ|伊拉克|巴格达|Iraq,Iraqi,Baghdad|中东|
+SY|叙利亚|大马士革|Syria,Syrian,Damascus|中东|
+LB|黎巴嫩|贝鲁特,真主党|Lebanon,Lebanese,Beirut,Hezbollah|中东|ar-LB:ar
+JO|约旦|安曼|Jordan,Jordanian,Amman|中东|
+SA|沙特阿拉伯|沙特,利雅得|Saudi Arabia,Saudi,Riyadh|中东|ar-SA:ar
+AE|阿联酋|迪拜,阿布扎比|UAE,Emirates,Emirati,Dubai,Abu Dhabi|中东|ar-AE:ar
+QA|卡塔尔|多哈|Qatar,Qatari,Doha|中东|
+KW|科威特||Kuwait,Kuwaiti|中东|
+BH|巴林||Bahrain,Bahraini|中东|
+OM|阿曼|马斯喀特|Oman,Omani,Muscat|中东|
+YE|也门|胡塞|Yemen,Yemeni,Houthi,Houthis|中东|
+TR|土耳其|安卡拉,伊斯坦布尔,埃尔多安|Turkey,Turkish,Türkiye,Ankara,Istanbul,Erdogan|中东|tr-TR:tr
+CY|塞浦路斯||Cyprus,Cypriot|中东|
+GB|英国|伦敦,苏格兰,威尔士,英格兰|UK,Britain,British,London,Scotland,Wales,England|欧洲|en-GB:en
+IE|爱尔兰|都柏林|Ireland,Irish,Dublin|欧洲|en-IE:en
+FR|法国|巴黎,马克龙|France,French,Paris,Macron|欧洲|fr-FR:fr
+DE|德国|柏林,慕尼黑|Germany,German,Berlin,Munich|欧洲|de-DE:de
+AT|奥地利|维也纳|Austria,Austrian,Vienna|欧洲|de-AT:de
+CH|瑞士|苏黎世,日内瓦|Switzerland,Swiss,Zurich,Geneva|欧洲|de-CH:de
+LI|列支敦士登||Liechtenstein|欧洲|
+IT|意大利|罗马,米兰|Italy,Italian,Rome,Milan|欧洲|it-IT:it
+VA|梵蒂冈|教宗,教皇|Vatican,Pope|欧洲|
+SM|圣马力诺||San Marino|欧洲|
+MT|马耳他||Malta,Maltese|欧洲|
+ES|西班牙|马德里,巴塞罗那,加泰罗尼亚|Spain,Spanish,Madrid,Barcelona,Catalonia|欧洲|es-ES:es
+PT|葡萄牙|里斯本|Portugal,Portuguese,Lisbon|欧洲|pt-PT:pt-150
+AD|安道尔||Andorra|欧洲|
+MC|摩纳哥||Monaco|欧洲|
+NL|荷兰|阿姆斯特丹,海牙|Netherlands,Dutch,Amsterdam|欧洲|nl-NL:nl
+BE|比利时|布鲁塞尔|Belgium,Belgian,Brussels|欧洲|fr-BE:fr
+LU|卢森堡||Luxembourg|欧洲|
+DK|丹麦|哥本哈根,格陵兰|Denmark,Danish,Copenhagen,Greenland|欧洲|
+SE|瑞典|斯德哥尔摩|Sweden,Swedish,Stockholm|欧洲|sv-SE:sv
+NO|挪威|奥斯陆|Norway,Norwegian,Oslo|欧洲|no-NO:no
+FI|芬兰|赫尔辛基|Finland,Finnish,Helsinki|欧洲|
+IS|冰岛|雷克雅未克|Iceland,Icelandic,Reykjavik|欧洲|
+EE|爱沙尼亚||Estonia,Estonian,Tallinn|欧洲|
+LV|拉脱维亚||Latvia,Latvian,Riga|欧洲|lv-LV:lv
+LT|立陶宛||Lithuania,Lithuanian,Vilnius|欧洲|lt-LT:lt
+PL|波兰|华沙|Poland,Polish,Warsaw|欧洲|pl-PL:pl
+CZ|捷克|布拉格|Czech,Prague|欧洲|cs-CZ:cs
+SK|斯洛伐克||Slovakia,Slovak,Bratislava|欧洲|sk-SK:sk
+HU|匈牙利|布达佩斯|Hungary,Hungarian,Budapest|欧洲|hu-HU:hu
+SI|斯洛文尼亚||Slovenia,Slovenian|欧洲|sl-SI:sl
+HR|克罗地亚||Croatia,Croatian,Zagreb|欧洲|
+BA|波黑|波斯尼亚|Bosnia,Bosnian,Sarajevo|欧洲|
+RS|塞尔维亚|贝尔格莱德|Serbia,Serbian,Belgrade|欧洲|sr-RS:sr
+ME|黑山|蒙特内哥罗|Montenegro|欧洲|
+XK|科索沃||Kosovo|欧洲|
+MK|北马其顿||North Macedonia,Macedonian|欧洲|
+AL|阿尔巴尼亚||Albania,Albanian,Tirana|欧洲|
+GR|希腊|雅典|Greece,Greek,Athens|欧洲|el-GR:el
+BG|保加利亚|索非亚|Bulgaria,Bulgarian|欧洲|bg-BG:bg
+RO|罗马尼亚|布加勒斯特|Romania,Romanian,Bucharest|欧洲|ro-RO:ro
+MD|摩尔多瓦||Moldova,Moldovan|欧洲|
+UA|乌克兰|基辅,泽连斯基|Ukraine,Ukrainian,Kyiv,Kiev,Zelensky,Zelenskyy|欧洲|uk-UA:uk
+BY|白俄罗斯|明斯克|Belarus,Belarusian,Minsk|欧洲|
+RU|俄罗斯|俄军,莫斯科,普京|Russia,Russian,Moscow,Putin,Kremlin|欧洲|ru-RU:ru
+GE|格鲁吉亚|第比利斯|Tbilisi,Georgian Dream|欧洲|
+AM|亚美尼亚||Armenia,Armenian,Yerevan|欧洲|
+AZ|阿塞拜疆|巴库|Azerbaijan,Azerbaijani,Baku|欧洲|
+US|美国|华盛顿,纽约,白宫,特朗普,川普,加州|US,U.S.,United States,America,American,Washington,White House,Trump,New York,California,Texas,Florida|北美|en-US:en
+CA|加拿大|渥太华,多伦多,温哥华|Canada,Canadian,Ottawa,Toronto,Vancouver|北美|en-CA:en
+MX|墨西哥|墨西哥城|Mexico,Mexican|北美|es-419-MX:es-419
+GT|危地马拉||Guatemala,Guatemalan|中南美|
+BZ|伯利兹||Belize|中南美|
+HN|洪都拉斯||Honduras,Honduran|中南美|
+SV|萨尔瓦多||El Salvador,Salvadoran,Bukele|中南美|
+NI|尼加拉瓜||Nicaragua,Nicaraguan|中南美|
+CR|哥斯达黎加||Costa Rica,Costa Rican|中南美|
+PA|巴拿马|巴拿马运河|Panama,Panamanian|中南美|
+CU|古巴|哈瓦那|Cuba,Cuban,Havana|中南美|es-419-CU:es-419
+JM|牙买加||Jamaica,Jamaican|中南美|
+HT|海地|太子港|Haiti,Haitian|中南美|
+DO|多米尼加共和国||Dominican Republic|中南美|
+BS|巴哈马||Bahamas|中南美|
+TT|特立尼达和多巴哥|特立尼达|Trinidad|中南美|
+BB|巴巴多斯||Barbados|中南美|
+GD|格林纳达||Grenada|中南美|
+LC|圣卢西亚||Saint Lucia,St Lucia|中南美|
+VC|圣文森特||Saint Vincent|中南美|
+AG|安提瓜和巴布达|安提瓜|Antigua|中南美|
+DM|多米尼克||Dominica|中南美|
+KN|圣基茨和尼维斯|圣基茨|St Kitts|中南美|
+CO|哥伦比亚|波哥大|Colombia,Colombian,Bogota|中南美|es-419-CO:es-419
+VE|委内瑞拉|加拉加斯,马杜罗|Venezuela,Venezuelan,Caracas,Maduro|中南美|es-419-VE:es-419
+GY|圭亚那||Guyana|中南美|
+SR|苏里南||Suriname|中南美|
+EC|厄瓜多尔|基多|Ecuador,Ecuadorian,Quito|中南美|
+PE|秘鲁|利马|Peru,Peruvian,Lima|中南美|es-419-PE:es-419
+BO|玻利维亚||Bolivia,Bolivian|中南美|
+BR|巴西|巴西利亚,里约,圣保罗,卢拉|Brazil,Brazilian,Brasilia,Sao Paulo,Rio de Janeiro,Lula|中南美|pt-BR:pt-419
+PY|巴拉圭||Paraguay,Paraguayan|中南美|
+UY|乌拉圭||Uruguay,Uruguayan|中南美|
+AR|阿根廷|布宜诺斯艾利斯,米莱|Argentina,Argentine,Buenos Aires,Milei|中南美|es-419-AR:es-419
+CL|智利|圣地亚哥|Chile,Chilean|中南美|es-419-CL:es-419
+AU|澳大利亚|澳洲,悉尼,墨尔本,珀斯,堪培拉|Australia,Australian,Sydney,Melbourne,Perth,Canberra|大洋洲|en-AU:en
+NZ|新西兰|奥克兰,惠灵顿,基督城|New Zealand,Auckland,Wellington,Christchurch|大洋洲|en-NZ:en
+FJ|斐济||Fiji,Fijian|大洋洲|
+PG|巴布亚新几内亚|巴新|Papua New Guinea|大洋洲|
+SB|所罗门群岛||Solomon Islands|大洋洲|
+VU|瓦努阿图||Vanuatu|大洋洲|
+WS|萨摩亚||Samoa,Samoan|大洋洲|
+TO|汤加||Tonga,Tongan|大洋洲|
+KI|基里巴斯||Kiribati|大洋洲|
+TV|图瓦卢||Tuvalu|大洋洲|
+NR|瑙鲁||Nauru|大洋洲|
+PW|帕劳||Palau|大洋洲|
+FM|密克罗尼西亚||Micronesia|大洋洲|
+MH|马绍尔群岛||Marshall Islands|大洋洲|
+EG|埃及|开罗|Egypt,Egyptian,Cairo|非洲|ar-EG:ar
+LY|利比亚|的黎波里|Libya,Libyan,Tripoli|非洲|
+TN|突尼斯||Tunisia,Tunisian|非洲|
+DZ|阿尔及利亚||Algeria,Algerian,Algiers|非洲|
+MA|摩洛哥|拉巴特|Morocco,Moroccan,Rabat|非洲|fr-MA:fr
+SD|苏丹|喀土穆,达尔富尔|Sudan,Sudanese,Khartoum,Darfur|非洲|
+SS|南苏丹||South Sudan|非洲|
+ET|埃塞俄比亚|亚的斯亚贝巴|Ethiopia,Ethiopian,Addis Ababa,Tigray|非洲|en-ET:en
+ER|厄立特里亚||Eritrea,Eritrean|非洲|
+DJ|吉布提||Djibouti|非洲|
+SO|索马里|摩加迪沙|Somalia,Somali,Somaliland,Mogadishu|非洲|
+KE|肯尼亚|内罗毕|Kenya,Kenyan,Nairobi|非洲|en-KE:en
+UG|乌干达||Uganda,Ugandan,Kampala|非洲|en-UG:en
+TZ|坦桑尼亚||Tanzania,Tanzanian,Zanzibar|非洲|en-TZ:en
+RW|卢旺达||Rwanda,Rwandan,Kigali|非洲|
+BI|布隆迪||Burundi|非洲|
+CD|刚果民主共和国|刚果（金）,刚果金|DR Congo,Democratic Republic of Congo,Kinshasa,Goma|非洲|
+CG|刚果共和国|刚果（布）|Brazzaville|非洲|
+CF|中非共和国||Central African Republic|非洲|
+TD|乍得||Chad,Chadian|非洲|
+CM|喀麦隆||Cameroon,Cameroonian|非洲|
+GA|加蓬||Gabon,Gabonese|非洲|
+GQ|赤道几内亚||Equatorial Guinea|非洲|
+ST|圣多美和普林西比|圣多美|Sao Tome|非洲|
+NG|尼日利亚|阿布贾,拉各斯|Nigeria,Nigerian,Abuja,Lagos|非洲|en-NG:en
+NE|尼日尔||Niger,Niamey|非洲|
+ML|马里|巴马科|Mali,Malian,Bamako|非洲|
+BF|布基纳法索||Burkina Faso|非洲|
+GH|加纳|阿克拉|Ghana,Ghanaian,Accra|非洲|en-GH:en
+CI|科特迪瓦|象牙海岸|Ivory Coast,Cote d'Ivoire,Abidjan|非洲|
+TG|多哥||Togo,Togolese|非洲|
+BJ|贝宁||Benin,Beninese|非洲|
+SN|塞内加尔|达喀尔|Senegal,Senegalese,Dakar|非洲|fr-SN:fr
+GM|冈比亚||Gambia,Gambian|非洲|
+GW|几内亚比绍||Guinea-Bissau|非洲|
+GN|几内亚||Conakry|非洲|
+SL|塞拉利昂||Sierra Leone|非洲|
+LR|利比里亚||Liberia,Liberian|非洲|
+MR|毛里塔尼亚||Mauritania,Mauritanian|非洲|
+CV|佛得角||Cape Verde|非洲|
+ZA|南非|约翰内斯堡,开普敦|South Africa,South African,Johannesburg,Cape Town|非洲|en-ZA:en
+NA|纳米比亚||Namibia,Namibian|非洲|en-NA:en
+BW|博茨瓦纳||Botswana|非洲|en-BW:en
+ZW|津巴布韦||Zimbabwe,Zimbabwean,Harare|非洲|en-ZW:en
+ZM|赞比亚||Zambia,Zambian,Lusaka|非洲|
+MW|马拉维||Malawi,Malawian|非洲|
+MZ|莫桑比克||Mozambique,Maputo|非洲|
+AO|安哥拉||Angola,Angolan,Luanda|非洲|
+LS|莱索托||Lesotho|非洲|
+SZ|斯威士兰||Eswatini|非洲|
+MG|马达加斯加||Madagascar,Malagasy|非洲|
+MU|毛里求斯||Mauritius,Mauritian|非洲|
+SC|塞舌尔||Seychelles|非洲|
+KM|科摩罗||Comoros|非洲|

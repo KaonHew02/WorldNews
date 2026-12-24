@@ -1,0 +1,15 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="robots" content="noindex"><title>行程</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}iframe{display:block;border:0;width:100%;height:100%}</style>
+<body><script>
+/* 中间这一层：把行程网页放进一个隔离的框（碰不到 app 的资料和登录），再帮两边传话。只听同一个网站的 app 讲话。 */
+(function () {
+  var f = null, me = location.origin; if (parent === self) return;
+  addEventListener('message', function (e) {
+    if (e.source === parent && e.origin === me && e.data) {
+      if (typeof e.data.wbh !== 'string') { if (f) f.contentWindow.postMessage(e.data, '*'); return; } if (f) return;
+      f = document.createElement('iframe'); f.title = document.title; f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals allow-forms allow-downloads');
+      if (e.data.plain) f.srcdoc = e.data.wbh; else f.src = URL.createObjectURL(new Blob([e.data.wbh], { type: 'text/html;charset=utf-8' })); document.body.appendChild(f);
+    } else if (f && e.source === f.contentWindow) parent.postMessage(e.data, me);
+  });
+})();
+</script></body></html>

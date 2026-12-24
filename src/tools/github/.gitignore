@@ -1,0 +1,4 @@
+site/data/update.log
+site/data/*.lock
+site/data/*.tmp
+site/data/**/*.tmp
