@@ -7,7 +7,7 @@
   if (window.top !== window) { document.documentElement.textContent = ''; return; }              // 不给别的网站把它放进框里
   var CID = '334815807347-jdlm9qsvq86r744noadki1561837ssdk.apps.googleusercontent.com', SCOPE = 'https://www.googleapis.com/auth/drive.file';
   var ROOT = '世界报报看 GitHub', DRV = 'https://www.googleapis.com/drive/v3/files', UP = 'https://www.googleapis.com/upload/drive/v3/files', PC = 'http://localhost:8790';
-  var X = { st: 'idle', msg: '', err: '', at: 0, left: 0, has: false, on: [] };                    // 给画面看的状态
+  var X = { st: 'idle', msg: '', err: '', at: 0, left: 0, has: false, part: 0, done: null, on: [] };                    // 给画面看的状态
   function tell(o) { Object.keys(o || {}).forEach(function (k) { X[k] = o[k]; }); X.on.forEach(function (f) { f(X); }); }
   function canon(x) { if (!x || typeof x !== 'object') return x; if (Array.isArray(x)) return x.map(canon); var o = {}; Object.keys(x).sort().forEach(function (k) { o[k] = canon(x[k]); }); return o; }
   function same(a, b) { return a === b || JSON.stringify(canon(a)) === JSON.stringify(canon(b)); }
@@ -37,11 +37,14 @@
       return new Promise(function (ok, no) { if (ask) ask.no(new Error('重新登录')); ask = { ok: ok, no: no }; client.requestAccessToken(); });
     });
   }
+  var SPD = 1; function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms * SPD); }); }
   function call(u, o, t) {
     o = o || {}; if (!live()) return Promise.reject(new Error('要先登录 Google')); var h = Object.assign({}, o.headers, { Authorization: 'Bearer ' + tok });
-    return fetch(u, { method: o.method || 'GET', headers: h, body: o.body }).catch(function () { return null; }).then(function (r) {
+    var ac = window.AbortController ? new AbortController() : null, tm = ac && setTimeout(function () { ac.abort(); }, 150e3);                 // 太久没回答就当作失败，重新试
+    return fetch(u, { method: o.method || 'GET', headers: h, body: o.body, signal: ac ? ac.signal : undefined }).catch(function () { return null; }).then(function (r) { clearTimeout(tm); return r && r.status === 403 ? r.text().then(function (x) { return { status: 403, full: /storageQuotaExceeded/.test(x) }; }, function () { return { status: 403 }; }) : r; }).then(function (r) {
       if (r && r.ok) return r; var s = r ? r.status : 0; if (s === 401) { tok = ''; throw new Error('登录过期了，再登录一次'); }
-      if ((t || 0) < 4 && (s === 0 || s === 403 || s === 429 || s >= 500)) return new Promise(function (ok) { setTimeout(ok, 700 * Math.pow(2, t || 0) + Math.random() * 400); }).then(function () { return call(u, o, (t || 0) + 1); });
+      if (r && r.full) { var f = new Error('Google Drive 满了，要先清一些位置'); f.full = true; throw f; }
+      if ((t || 0) < (pc.on ? 7 : 4) && (s === 0 || s === 403 || s === 429 || s >= 500)) return wait(Math.min(30e3, 700 * Math.pow(2, t || 0)) + Math.random() * 400).then(function () { return call(u, o, (t || 0) + 1); });
       if (s === 404) { var e = new Error('Drive 里找不到这个档案'); e.gone = true; throw e; } throw new Error(s ? 'Google Drive 出错 (' + s + ')' : '连不上 Google Drive，请看看网络');
     });
   }
@@ -159,7 +162,8 @@
   }
   function start() { return login().then(function () { tell({ needPic: false }); return sync(); }); }       // 按「登录 Google」
   function forget() { return idb().then(function (b) { b.close(); dbp = null; return new Promise(function (ok, no) { var r = indexedDB.deleteDatabase('worldnews'); r.onsuccess = ok; r.onerror = r.onblocked = function () { no(new Error('还有别的窗口开着，先关掉')); }; }); }).then(function () { if (tok && window.google) try { google.accounts.oauth2.revoke(tok); } catch (e) {} tok = ''; files = {}; rootId = ''; location.reload(); }); }
-  setInterval(function () { if (live() && !busy && !document.hidden && X.st === 'ok' && !pc.on) sync().catch(function () {}); }, 180e3);
+  setInterval(function () { if (live() && !busy && X.part && hasPc()) pcSync().catch(function () {}); }, 60e3);            // 没送完：自己再试
+  setInterval(function () { if (!X.part && live() && !busy && !document.hidden && X.st === 'ok' && !pc.on) sync().catch(function () {}); }, 180e3);
   document.addEventListener('visibilitychange', function () { if (document.hidden && live()) flush().catch(function () {}); });
   addEventListener('online', function () { if (live()) flush().catch(function () {}); });
 
@@ -177,19 +181,40 @@
   function rpc(op, a) { return new Promise(function (ok, no) { var i = ++pc.n, t = setTimeout(function () { delete pc.cb[i]; no(new Error('电脑版没有回答，别关掉它的窗口')); }, 120e3); pc.cb[i] = function (d) { clearTimeout(t); d.err ? no(new Error(d.err)) : ok(d.ok); }; pc.w.postMessage({ wbs: 1, i: i, op: op, a: a }, PC); }); }
   addEventListener('message', function (e) { if (e.origin !== PC || !pc.w || e.source !== pc.w || !e.data || e.data.wbs !== 1) return; var f = pc.cb[e.data.i]; if (f) { delete pc.cb[e.data.i]; f(e.data); } });
   function hasPc() { return !!(window.opener && !window.opener.closed); }
+  function gone() { return !hasPc(); }
+  /* 送的时候跟浏览器讲「我在忙」，不然窗口被盖住太久会被冻起来 */
+  function hold(f) { var w = null; if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').then(function (x) { w = x; }).catch(function () {}); function off() { if (w) w.release().catch(function () {}); } return (navigator.locks ? navigator.locks.request('wbsend' + Math.random(), f) : f()).then(function (v) { off(); return v; }, function (e) { off(); throw e; }); }
+  addEventListener('beforeunload', function (e) { if (pc.on) { e.preventDefault(); e.returnValue = ''; } });
   function pcSync() {
-    if (busy) return busy.catch(function () {}).then(pcSync); pc.w = window.opener; pc.on = true; tell({ st: 'busy', msg: '正在跟电脑版比对', err: '' }); var L, n = 0;
-    return busy = Promise.all([rpc('list'), findRoot(true).then(listAll)]).then(function (r) { L = r[0]; return flush(); }).then(function () {
-      var need = Object.keys(L.files).filter(function (p) { return okPath(p) && (!files[p] || files[p].md5 !== L.files[p]); }); need.sort(function (a, b) { return (/\/g?img\//.test(a) ? 1 : 0) - (/\/g?img\//.test(b) ? 1 : 0); });
-      tell({ msg: need.length ? '正在上传 0/' + need.length : '网页和照片都是最新的' });
-      return pool(need, 5, function (p) { return rpc('get', { path: p }).then(function (b) { return save(p, b); }).then(function () { n++; tell({ msg: '正在上传 ' + n + '/' + need.length }); if (n % 100 === 0) return put('files', files); }); });
-    }).then(function () { tell({ msg: '正在合并花费和打勾' }); return pool(['db', 'ls'].reduce(function (a, k) { var ids = {}; Object.keys(L[k]).forEach(function (id) { ids[id] = 1; }); Object.keys(files).forEach(function (p) { var m = p.match(/^(db|ls)\/(.+)\.json$/); if (m && m[1] === k) ids[m[2]] = 1; }); return a.concat(Object.keys(ids).filter(okId).map(function (id) { return [k, id]; })); }, []), 3, function (t) {
-      var k = t[0], id = t[1], p = k + '/' + id + '.json', base = (L.base[k] || {})[id], mine = L[k][id] || {}; return loadJ(p, undefined).then(function (d) {
-        var m = d === undefined ? mine : merge(base === undefined ? {} : base, mine, d, k === 'db' ? 3 : 1), go = Promise.resolve(); if (!same(m, d)) go = saveJ(p, m);
-        return go.then(function () { return same(m, mine) ? 0 : rpc('apply', k === 'db' ? { k: k, id: id, ops: diff(mine, m) } : { k: k, id: id, data: m }); }).then(function () { return rpc('base', { k: k, id: id, data: m }); });
+    if (busy) return busy.catch(function () {}).then(pcSync); pc.w = window.opener; pc.on = true; tell({ st: 'busy', msg: '正在跟电脑版比对', err: '', part: 0, done: null }); var L, n = 0, all = 0, start = 0;
+    function left() { return Object.keys(L.files).filter(function (p) { return okPath(p) && (!files[p] || files[p].md5 !== L.files[p]); }); }
+    function note() { var s = {}; Object.keys(L.files).forEach(function (p) { if (files[p]) s[p] = files[p].md5; }); return put('files', files).then(function () { return rpc('sent', { files: s }); }); }            // 讲给电脑版听：哪些已经在 Drive
+    function show() { var m = '正在上传 ' + (start + n) + '/' + all; document.title = (start + n) + '/' + all + ' · 世界报报看'; tell({ msg: m }); if (n % 5 === 0) rpc('prog', { t: m }).catch(function () {}); }
+    function send(list) {                                          // 有一个不行就先跳过，等一下再补；连续很多个不行才停
+      var miss = [], stop = null, row = 0, last = null;
+      return pool(list, 5, function (p) {
+        if (stop) { miss.push(p); return Promise.resolve(); }
+        return rpc('get', { path: p }).then(function (b) { return save(p, b); }).then(function () { n++; row = 0; show(); if (n % 50 === 0) return note(); }, function (e) { miss.push(p); last = e; if (++row >= 10 || !live() || e.full || gone()) stop = e; });
+      }).then(function () { return { miss: miss, last: last, end: !!stop && (!live() || stop.full || gone()) }; });
+    }
+    function rounds(list, k) { return send(list).then(function (r) { if (!r.miss.length) return; if (r.end || k >= 4) throw r.last; tell({ msg: '有 ' + r.miss.length + ' 个没送到，等一下再补' }); return wait(20e3).then(function () { return rounds(r.miss, k + 1); }); }); }
+    function mix() {                                               // 花费和打勾：两边合起来
+      tell({ msg: '正在合并花费和打勾' }); return pool(['db', 'ls'].reduce(function (a, k) { var ids = {}; Object.keys(L[k]).forEach(function (id) { ids[id] = 1; }); Object.keys(files).forEach(function (p) { var m = p.match(/^(db|ls)\/(.+)\.json$/); if (m && m[1] === k) ids[m[2]] = 1; }); return a.concat(Object.keys(ids).filter(okId).map(function (id) { return [k, id]; })); }, []), 3, function (t) {
+        var k = t[0], id = t[1], p = k + '/' + id + '.json', base = (L.base[k] || {})[id], mine = L[k][id] || {}; return loadJ(p, undefined).then(function (d) {
+          var m = d === undefined ? mine : merge(base === undefined ? {} : base, mine, d, k === 'db' ? 3 : 1), go = Promise.resolve(); if (!same(m, d)) go = saveJ(p, m);
+          return go.then(function () { return same(m, mine) ? 0 : rpc('apply', k === 'db' ? { k: k, id: id, ops: diff(mine, m) } : { k: k, id: id, data: m }); }).then(function () { return rpc('base', { k: k, id: id, data: m }); });
+        });
       });
-    }); }).then(function () { return rpc('sent', { files: L.files }); }).then(function () { return put('files', files); }).then(pull).then(reload).then(function () { return put('at', Date.now()); }).then(function () { tell({ st: 'ok', msg: '', at: Date.now(), done: n }); })
-      .catch(function (e) { tell({ st: X.has ? 'ok' : 'idle', msg: '', err: e.message }); throw e; }).finally(function () { busy = null; pc.on = false; });
+    }
+    function img(p) { return /\/g?img\//.test(p); }
+    return busy = hold(function () {
+      return Promise.all([rpc('list'), findRoot(true).then(listAll)]).then(function (r) { L = r[0]; return flush(); }).then(function () { all = Object.keys(L.files).filter(okPath).length; start = all - left().length; return note(); })
+        .then(function () { return rounds(left().filter(function (p) { return !img(p); }), 0); }).then(mix).then(function () { return rounds(left().filter(img), 0); })            // 先网页，再花费和打勾，照片最后
+        .then(note).then(function () { if (left().length) throw new Error('有档案跟电脑的不一样，再对一次'); }).then(pull).then(reload).then(function () { return put('at', Date.now()); }).then(function () { document.title = '送好了 · 世界报报看'; tell({ st: 'ok', msg: '', at: Date.now(), done: n, part: 0 }); rpc('prog', { t: '' }).catch(function () {}); });
+    }).catch(function (e) {
+      var k = L ? left().length : -1; document.title = '还没送完 · 世界报报看'; tell({ st: X.has ? 'ok' : 'idle', msg: '', err: live() ? e.message : '登录过期了（一次大约一小时），再登录就会接着送。', part: k || -1 });
+      if (!gone()) { if (L) note().catch(function () {}); rpc('prog', { t: '' }).catch(function () {}); } throw e;
+    }).finally(function () { busy = null; pc.on = false; });
   }
 
   window.WB_ASSET = { 'logo.svg': 'logo.svg', 'wordmark.svg': 'wordmark.svg' };

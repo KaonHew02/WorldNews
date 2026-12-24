@@ -101,7 +101,7 @@ function nav() {
 }
 function foot() {
   var s = B.status || {}, c = B.cloud;
-  $('#foot').innerHTML = (s.running ? '正在更新：' + esc(s.step || '准备中') + (s.total ? ' ' + s.done + '/' + s.total : '') : '新闻更新：' + (B.lastNews ? D(new Date(B.lastNews + 288e5).toISOString().slice(0, 10)).md + ' ' + hm(B.lastNews) : '还没有') + '<br>汇率更新：' + (B.rates.latest ? D(B.rates.latest).md : '还没有')) + (H ? '<br>' + ghLine() : !c ? '' : GD.st === 'off' ? '<br>Google Drive：还没连上 <button class="lk" data-gd>登录 Google</button>' : '<br>' + esc(GD.st === 'ok' ? c.text : 'Google Drive：连接中')) + (B.gh ? '<br>GitHub 版：<button class="lk" data-gs>送去 GitHub 版</button>' + (B.ghNew ? '（有 ' + B.ghNew + ' 个新的）' : '') : '');
+  $('#foot').innerHTML = (s.running ? '正在更新：' + esc(s.step || '准备中') + (s.total ? ' ' + s.done + '/' + s.total : '') : '新闻更新：' + (B.lastNews ? D(new Date(B.lastNews + 288e5).toISOString().slice(0, 10)).md + ' ' + hm(B.lastNews) : '还没有') + '<br>汇率更新：' + (B.rates.latest ? D(B.rates.latest).md : '还没有')) + (H ? '<br>' + ghLine() : !c ? '' : GD.st === 'off' ? '<br>Google Drive：还没连上 <button class="lk" data-gd>登录 Google</button>' : '<br>' + esc(GD.st === 'ok' ? c.text : 'Google Drive：连接中')) + (B.gh ? '<br>GitHub 版：<button class="lk" data-gs>送去 GitHub 版</button>' + (GS.msg ? '（' + esc(GS.msg) + '）' : B.ghNew ? '（还有 ' + B.ghNew + ' 个没送）' : B.ghNew === 0 ? '（网页都是最新的）' : '') : '');
 }
 document.addEventListener('click', function (e) {
   var t = e.target.closest('[data-t]'); if (t) {
@@ -126,7 +126,8 @@ function ghLine() {
 function ghBox() {
   if (!H) return ''; var x = H.x, er = x.err ? '<p class="alert" style="margin:12px 0 0">' + esc(x.err) + '</p>' : '';
   if (x.st === 'busy') return '<div class="box ghb" role="status"><p>' + esc(x.msg || '同步中') + '…</p></div>';
-  if (H.hasPc()) return '<div class="box ghb"><h3>从电脑版送上来</h3><p>' + (x.done != null ? '送好了，传了 ' + x.done + ' 个档案。这个窗口可以关掉。' : '网页、照片、花费会放进你自己的 Google Drive。电脑版的窗口先别关。') + '</p><button class="btn" data-gp>' + (H.live() ? '再送一次' : '登录 Google 然后开始') + '</button>' + er + '</div>';
+  if (x.part && !x.done) return '<div class="box ghb"><h3>还没送完' + (x.part > 0 ? '，还差 ' + x.part + ' 个' : '') + '</h3>' + er + '<p>' + (H.hasPc() ? '已经送到的不会重送。' : '电脑版的窗口关掉了。重新打开它，再按「送去 GitHub 版」。') + '</p>' + (H.hasPc() ? '<button class="btn" data-gp>' + (H.live() ? '继续送' : '登录 Google，继续送') + '</button>' : '') + '</div>';
+  if (H.hasPc()) return '<div class="box ghb"><h3>从电脑版送上来</h3><p>' + (x.done != null ? '全部送好了，这次传了 ' + x.done + ' 个档案。这个窗口可以关掉。' : '网页、照片、花费会放进你自己的 Google Drive。电脑版的窗口先别关。') + '</p><button class="btn" data-gp>' + (x.done != null ? '再送一次' : H.live() ? '开始送' : '登录 Google 然后开始') + '</button>' + er + '</div>';
   if (!x.has) return '<div class="box ghb"><h3>行程只有你自己看得到</h3><p>行程、花费、打勾都放在你自己的 Google Drive。登录一次，就会存进这台机器，以后没有网也能看。</p><button class="btn" data-gl>登录 Google</button>' + er + '</div>';
   return '<div class="box ghb sm"><p>' + ghLine() + ' <button class="lk" data-gx>从这台机器删掉</button></p>' + (x.needPic && !H.live() ? '<p>还没看过的照片，要登录 Google 才拿得到。</p>' : '') + er + '</div>';
 }
@@ -134,14 +135,18 @@ function ghDraw() { if (!B) return; foot(); $$('.ghs').forEach(function (n) { n.
 if (H) { H.x.on.push(ghDraw); window.WB_BOOT = function () { return api('boot').then(function (b) { setBoot(b); nav(); if ((cur.mod !== 'page' && cur.mod !== 'full') || !$('.fr iframe')) route(true); }); }; }
 
 /* ---------- 电脑版 → GitHub 版：开一个窗口，两边直接讲话；只回答自己开的那个窗口 ---------- */
-var GS = { w: null };
+var GS = { w: null, msg: '', t: 0, off: null };
+function gsHold() {                                                // 送的时候别让浏览器把这个窗口冻起来；3 分钟没人问就放开
+  clearTimeout(GS.t); GS.t = setTimeout(function () { if (GS.off) GS.off(); GS.off = null; if (GS.msg) { GS.msg = ''; foot(); } }, 180e3);
+  if (!GS.off && navigator.locks) { GS.off = function () {}; navigator.locks.request('wbsend' + Math.random(), function () { return new Promise(function (ok) { GS.off = ok; }); }); }
+}
 function gsGo() { if (GS.w && !GS.w.closed) { GS.w.focus(); return; } GS.w = window.open(B.gh + '#/world', 'wbgh'); if (!GS.w) toast('窗口被挡住了，请允许这个网站开新窗口'); }
 window.addEventListener('message', function (e) {
   var d = e.data; if (H || G || !B || !B.gh || !GS.w || e.source !== GS.w || e.origin !== new URL(B.gh).origin || !d || d.wbs !== 1 || typeof d.i !== 'number') return;
-  function back(o) { o.wbs = 1; o.i = d.i; if (!GS.w.closed) GS.w.postMessage(o, e.origin); } var a = d.a || {}, p;
-  if (d.op === 'get' && /^pages\/[a-z0-9-]+\/g?img\/[\w.-]+$/.test(a.path || '')) p = fetch('/' + a.path).then(function (r) { if (!r.ok) throw new Error('照片读不到'); return r.blob(); });
+  gsHold(); function back(o) { o.wbs = 1; o.i = d.i; if (!GS.w.closed) GS.w.postMessage(o, e.origin); } var a = d.a || {}, p;
+  if (d.op === 'get' && /^pages\/[a-z0-9-]+\/g?img\/[\w.-]+$/.test(a.path || '')) p = fetch('/' + a.path, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('照片读不到'); return r.blob(); });
   else if (d.op === 'get') p = api('gh', { op: 'get', path: a.path }).then(function (r) { return new Blob([r.text], { type: r.type }); });
-  else if (d.op === 'list' || d.op === 'apply' || d.op === 'base' || d.op === 'sent') p = api('gh', Object.assign({}, a, { op: d.op })).then(function (r) { if (d.op === 'sent') { B.ghNew = 0; foot(); } return r; }); else p = Promise.reject(new Error('没有这个功能'));
+  else if (d.op === 'list' || d.op === 'apply' || d.op === 'base' || d.op === 'sent') p = api('gh', Object.assign({}, a, { op: d.op })).then(function (r) { if (d.op === 'sent') { B.ghNew = r; foot(); } return r; }); else if (d.op === 'prog') { GS.msg = String(a.t || '').slice(0, 40); foot(); p = Promise.resolve(true); } else p = Promise.reject(new Error('没有这个功能'));
   p.then(function (r) { back({ ok: r }); }, function (x) { back({ err: x.message || '出错了' }); });
 });
 
