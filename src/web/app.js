@@ -76,7 +76,8 @@ var MODS = [['news', '每日新闻'], ['paper', '新闻报报刊'], ['world', '�
 function unread() { return B.index.filter(function (x) { return !B.read[x.date]; }).length; }
 function treeHtml() {
   var o = memo.open || (memo.open = {});
-  return '<div class="tree">' + TREE.map(function (c) {
+  function tool(g) { return '<a class="tr pg' + (cur.mod === 'page' && cur.arg === g.id ? ' on' : '') + '" href="#/page/' + g.id + '">' + ic(pic(g.label)) + esc(g.label) + '</a>'; }
+  return '<div class="tree">' + B.tools.filter(function (g) { return g.id === 'world'; }).map(tool).join('') + TREE.map(function (c) {
     var ck = 'c:' + c.n, co = !!o[ck];
     return '<div class="' + (co ? 'open' : '') + '"><button class="tr lv0" data-t="' + esc(ck) + '" aria-expanded="' + co + '"><span class="chev">' + ic('chev') + '</span>' + flag(c.cc) + '<span>' + esc(c.n) + '</span><span class="n">' + c.num + '</span></button>' + (!co ? '' : '<div class="kids">' + c.kids.map(function (v) {
       var body = v.pl.map(plHtml).join('');
@@ -84,7 +85,7 @@ function treeHtml() {
       var vk = ck + '/' + v.n, vo = !!o[vk];
       return '<div class="' + (vo ? 'open' : '') + '"><button class="tr" data-t="' + esc(vk) + '" aria-expanded="' + vo + '"><span class="chev">' + ic('chev') + '</span><span>' + esc(v.n) + '</span></button>' + (vo ? '<div class="kids">' + body + '</div>' : '') + '</div>';
     }).join('') + '</div>') + '</div>';
-  }).join('') + B.tools.map(function (g) { return '<a class="tr pg' + (cur.mod === 'page' && cur.arg === g.id ? ' on' : '') + '" href="#/page/' + g.id + '">' + ic('cal') + esc(g.label) + '</a>'; }).join('') + '</div>';
+  }).join('') + B.tools.filter(function (g) { return g.id !== 'world'; }).map(tool).join('') + '</div>';
 }
 function plHtml(p) {
   var k = 'p:' + p.id, op = !!memo.open[k];
@@ -306,7 +307,8 @@ var MW = ['', '避开', '还可以', '最合适'], CW = ['', '便宜', '普通',
 function vWorld(id) {
   if (id && PL[id]) return vPlace(PL[id]);
   var up = B.places.map(function (p) { return { p: p, t: parseTrip(p) }; }).filter(function (x) { return x.t && x.t.b >= B.today && (x.p.status === 'bought' || x.p.status === 'set'); }).sort(function (a, b) { return a.t.a < b.t.a ? -1 : 1; });
-  main.innerHTML = '<div class="page">' + mb + '<header class="hd"><div><h1>环游世界</h1><p>' + B.places.length + ' 个行程、' + Object.keys(PG).length + ' 个网页，全部收在这里。</p></div></header><div class="ghs">' + ghBox() + '</div>' + (!B.places.length ? '' : '<div class="only-m" style="margin-bottom:26px"><div class="box" style="padding:8px 6px" id="mtree"></div></div>' + (up.length ? '<h2 class="h2" style="margin-top:0">快要去的</h2><div class="trips">' + up.map(function (x) { var n = Math.round((Date.parse(x.t.a) - Date.parse(B.today)) / 864e5); return '<a class="tp" href="#/world/' + x.p.id + '"><span class="cd">' + (n > 0 ? '还有 ' + n + ' 天' : '行程期间') + '</span><h3>' + esc(x.p.name) + '</h3><small>' + esc(x.p.date) + '</small></a>'; }).join('') + '</div>' : '') +
+  var ww = PG.world ? '<a class="tp ww" href="#/page/world"><h3>' + esc(PG.world.g.label) + '</h3><p>每一趟都写好每天去哪里、大约多少钱。可以按国家和省份找，也有便宜好玩的先后次序。</p></a>' : '';
+  main.innerHTML = '<div class="page">' + mb + '<header class="hd"><div><h1>环游世界</h1><p>' + B.places.length + ' 个行程、' + Object.keys(PG).length + ' 个网页，全部收在这里。</p></div></header><div class="ghs">' + ghBox() + '</div>' + ww + (!B.places.length ? '' : '<div class="only-m" style="margin-bottom:26px"><div class="box" style="padding:8px 6px" id="mtree"></div></div>' + (up.length ? '<h2 class="h2" style="margin-top:0">快要去的</h2><div class="trips">' + up.map(function (x) { var n = Math.round((Date.parse(x.t.a) - Date.parse(B.today)) / 864e5); return '<a class="tp" href="#/world/' + x.p.id + '"><span class="cd">' + (n > 0 ? '还有 ' + n + ' 天' : '行程期间') + '</span><h3>' + esc(x.p.name) + '</h3><small>' + esc(x.p.date) + '</small></a>'; }).join('') + '</div>' : '') +
     '<h2 class="h2">几时去最合适、最便宜 <small>按一个月份，看那个月去哪里好</small></h2><div class="box"><div class="leg"><span><i class="c r3"></i>天气最合适</span><span><i class="c r2"></i>还可以</span><span><i class="c r1"></i>避开</span><span><i class="c r2">省</i>机票酒店便宜的月份</span></div><div id="mx"></div></div><div class="mlist" id="ml"></div><p class="sub" style="margin-top:16px">便宜的月份是大概的淡季和我们查过的价钱，真的要买时再看当天的价。</p>') + '</div>';
   if (H) H.preload(); if (!B.places.length) { $('.hd p').textContent = '行程、花费、几时去最便宜，都收在这里。'; return; }
   if ($('#mtree')) $('#mtree').innerHTML = treeHtml();

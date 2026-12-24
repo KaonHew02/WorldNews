@@ -83,6 +83,7 @@ mark{background:var(--sun-l);color:inherit;border-radius:3px}
 /* 环游世界 */
 .trips{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:14px}
 .tp{background:var(--card);border-radius:var(--r);padding:16px 18px;display:block;border-left:6px solid var(--sun)}.tp:hover{background:#fff}.tp h3{font-size:22px;margin:3px 0}.tp .cd{font-weight:650;color:var(--coral);font-size:15px}.tp small{color:var(--ink2);font-size:14px;font-variant-numeric:tabular-nums}
+.tp.ww{border-left-color:var(--coral);margin-bottom:26px}.tp.ww p{margin:4px 0 0}
 .box{background:var(--card);border-radius:var(--r);padding:18px 20px}
 .mlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}.mlist h3{font-size:20px;margin-bottom:8px;display:flex;gap:9px;align-items:center}
 .ml{display:block;padding:9px 0;border-top:1px solid var(--line)}.ml b{font-weight:650}.ml:hover b{color:var(--teal);text-decoration:underline;text-underline-offset:3px}.ml p{font-size:14.5px;color:var(--ink2);line-height:1.5}
