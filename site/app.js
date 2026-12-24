@@ -62,7 +62,26 @@ function setBoot(b) {
     var n = TREE.filter(function (x) { return x.n === p.path[0]; })[0]; if (!n) TREE.push(n = { n: p.path[0], cc: p.cc, kids: [], num: 0 }); n.num++;
     var v = n.kids.filter(function (x) { return x.n === p.path[1]; })[0]; if (!v) n.kids.push(v = { n: p.path[1], pl: [] }); v.pl.push(p);
   });
-  b.tools.forEach(function (g) { PG[g.id] = { p: null, g: g }; });
+  b.tools.forEach(function (g) { PG[g.id] = { p: null, g: g }; }); setAtlas();
+}
+/* 全世界的国家和行程（world 那一页带来的 atlas）：cn = 中国每个省，l = 每个洲的国家，t = 每一趟 [名字, 一句话, 几天, 最少, 最多, 最好的月份, 有详细攻略的地方, 先看局势] */
+var AT = null;
+function setAtlas() {
+  AT = null; var w = PG.world && PG.world.g, a = w && w.atlas; if (!a || !a.l || !a.t || !a.cn) return; var t = a.t, used = {}, by = {}, rows = [];
+  function items(ids) { var s = {}; return ids.filter(function (k) { return t[k]; }).map(function (k) { var p = PL[t[k][6]], x = { k: k, p: p }; if (p) { x.dup = !!s[p.id]; s[p.id] = used[p.id] = 1; } return x; }); }
+  function row(n, cc, ids, why, up) { var x = by[n] = { n: n, cc: cc, it: items(ids), why: why || '', up: up }; rows.push(x); return x; }
+  var cn = { n: '中国', cc: 'CN', it: [], up: '亚洲', why: '' }, G = a.l.map(function (g) { return { n: g[0], rows: g[1].map(function (z) { return row(z[0], z[1], z[2], z[3], g[0]); }) }; });
+  cn.kids = a.cn.map(function (z) { return row(z[0], '', z[2], '', '中国'); });
+  B.places.forEach(function (p) {                                    // 不在清单里的（去过的、另外一版）也放回自己的国家
+    if (used[p.id]) return; var x = (p.cc === 'CN' ? cn.kids : rows).filter(function (r) { return p.cc === 'CN' ? p.path[1].indexOf(r.n) >= 0 : r.cc === p.cc; })[0]; if (x) x.it.push({ p: p });
+  });
+  var s = {}; cn.kids.forEach(function (r) { r.it.forEach(function (x) { var k = x.k || x.p.id; if (!s[k]) { s[k] = 1; cn.it.push(x); } }); }); by['中国'] = cn; rows.unshift(cn);
+  var o = memo.open = memo.open || {}; if (o['a:亚洲'] === undefined && innerWidth > 860) o['a:亚洲'] = true;      // 第一次打开就看到国家；手机先看每个洲
+  AT = { t: t, s: a.s || {}, cn: cn, G: G, by: by, rows: rows, n: Object.keys(t).length, c: 1 + G.reduce(function (n, g) { return n + g.rows.filter(function (r) { return r.it.length; }).length; }, 0) };
+}
+function atOpen(f) {                                               // 左边目录自己打开到那一格
+  var o = memo.open = memo.open || {}, L = AT.rows.filter(function (r) { return r !== AT.cn && f(r); }); if (!L.length || L.some(function (r) { return o['n:' + r.n] && (r.up === '中国' ? o['n:中国'] : o['a:' + r.up]); })) return;
+  o['n:' + L[0].n] = o[L[0].up === '中国' ? 'n:中国' : 'a:' + L[0].up] = true;
 }
 function parseTrip(p) {                                        // 只认真的有写日期的行程
   var m = (p.date || '').match(/(\d{4})-(\d\d)-(\d\d)\s*→\s*(?:(\d{4})-)?(\d\d)-(\d\d)/); if (!m) return null;
@@ -76,7 +95,11 @@ var MODS = [['news', '每日新闻'], ['paper', '新闻报报刊'], ['world', '�
 function unread() { return B.index.filter(function (x) { return !B.read[x.date]; }).length; }
 function treeHtml() {
   var o = memo.open || (memo.open = {});
-  function tool(g) { return '<a class="tr pg' + (cur.mod === 'page' && cur.arg === g.id ? ' on' : '') + '" href="#/page/' + g.id + '">' + ic(pic(g.label)) + esc(g.label) + '</a>'; }
+  function tool(g) { return '<a class="tr pg' + (cur.mod === 'page' && cur.arg === g.id && !(AT && cur.sub) ? ' on' : '') + '" href="#/page/' + g.id + '">' + ic(pic(g.label)) + esc(g.label) + '</a>'; }
+  if (AT) return '<div class="tree">' + B.tools.filter(function (g) { return g.id === 'world'; }).map(tool).join('') + atRow(AT.cn, 'lv0') + AT.G.map(function (g) {
+    var k = 'a:' + g.n, op = !!o[k], L = g.rows.filter(function (r) { return r.it.length; }), no = g.rows.length - L.length;
+    return '<div class="' + (op ? 'open' : '') + '"><button class="tr lv0" data-t="' + esc(k) + '" aria-expanded="' + op + '"><span class="chev">' + ic('chev') + '</span><span class="cw">' + esc(g.n) + (op ? '' : '<small>' + esc(L.slice(0, 12).map(function (r) { return r.n; }).join('、')) + '</small>') + '</span><span class="n">' + L.length + ' 个</span></button>' + (op ? '<div class="kids">' + L.map(function (r) { return atRow(r, 'ct'); }).join('') + (no ? '<a class="tr pg" href="#/page/world/land">' + ic('list') + '<span>还有 ' + no + ' 个没有行程，看原因</span></a>' : '') + '</div>' : '') + '</div>';
+  }).join('') + B.tools.filter(function (g) { return g.id !== 'world'; }).map(tool).join('') + '</div>';
   return '<div class="tree">' + B.tools.filter(function (g) { return g.id === 'world'; }).map(tool).join('') + TREE.map(function (c) {
     var ck = 'c:' + c.n, co = !!o[ck];
     return '<div class="' + (co ? 'open' : '') + '"><button class="tr lv0" data-t="' + esc(ck) + '" aria-expanded="' + co + '"><span class="chev">' + ic('chev') + '</span>' + flag(c.cc) + '<span>' + esc(c.n) + '</span><span class="n">' + c.num + '</span></button>' + (!co ? '' : '<div class="kids">' + c.kids.map(function (v) {
@@ -87,13 +110,18 @@ function treeHtml() {
     }).join('') + '</div>') + '</div>';
   }).join('') + B.tools.filter(function (g) { return g.id !== 'world'; }).map(tool).join('') + '</div>';
 }
+function atRow(r, c) {
+  var k = 'n:' + r.n, op = !!(memo.open || {})[k];
+  return '<div class="' + (op ? 'open' : '') + '"><button class="tr ' + c + (cur.mod === 'land' && cur.arg === r.n ? ' on' : '') + '" data-t="' + esc(k) + '" data-go="#/land/' + esc(r.n) + '" aria-expanded="' + op + '"><span class="chev">' + ic('chev') + '</span>' + (r.cc ? flag(r.cc) : '') + '<span>' + esc(r.n) + '</span><span class="n">' + r.it.length + '</span></button>' + (!op ? '' : '<div class="kids">' + (r.kids ? r.kids.map(function (v) { return atRow(v, 'ct'); }) : r.it.map(function (x) {
+    return x.dup ? '' : x.p ? plHtml(x.p) : '<a class="tr pg' + (cur.mod === 'page' && cur.sub === x.k ? ' on' : '') + '" href="#/page/world/' + x.k + '">' + ic('go') + '<span>' + esc(AT.t[x.k][0]) + '</span></a>'; })).join('') + '</div>') + '</div>';
+}
 function plHtml(p) {
   var k = 'p:' + p.id, op = !!memo.open[k];
   return '<div class="' + (op ? 'open' : '') + '"><button class="tr pl' + (cur.mod === 'world' && cur.arg === p.id ? ' on' : '') + '" data-t="' + k + '" data-go="#/world/' + p.id + '" aria-expanded="' + op + '"><span class="chev">' + ic('chev') + '</span><span>' + esc(p.name) + '</span></button>' + (op ? '<div class="kids">' + p.pages.map(function (g) { return '<a class="tr pg' + (cur.mod === 'page' && cur.arg === g.id ? ' on' : '') + '" href="#/page/' + g.id + '">' + ic(pic(g.label)) + esc(g.label) + '</a>'; }).join('') + '</div>' : '') + '</div>';
 }
 function nav() {
-  if (!B) return; var u = unread(), on = cur.mod === 'page' ? 'world' : cur.mod, wo = memo.tree !== false;
-  $('#nav').innerHTML = MODS.map(function (m) {
+  if (!B) return; var u = unread(), on = cur.mod === 'page' || cur.mod === 'land' ? 'world' : cur.mod, wo = memo.tree !== false;
+  $('#nav').innerHTML = MODS.filter(function (m) { return m[0] !== 'world'; }).concat(MODS.filter(function (m) { return m[0] === 'world'; })).map(function (m) {      // 国家表很长，放最后
     var n = '<a class="nv' + (on === m[0] ? ' on' : '') + '" href="#/' + m[0] + '">' + ic(m[0]) + m[1] + (m[0] === 'paper' && u ? '<b title="还没看的日子">' + u + '</b>' : '') + '</a>';
     return m[0] !== 'world' ? n : '<div class="nvw">' + n + '<button class="tg' + (wo ? ' open' : '') + '" data-tree aria-label="打开或收起目录" aria-expanded="' + wo + '"><span class="chev">' + ic('chev') + '</span></button></div>' + (wo ? treeHtml() : '');
   }).join('');
@@ -102,7 +130,7 @@ function nav() {
 }
 function foot() {
   var s = B.status || {}, c = B.cloud;
-  $('#foot').innerHTML = (s.running ? '正在更新：' + esc(s.step || '准备中') + (s.total ? ' ' + s.done + '/' + s.total : '') : '新闻更新：' + (B.lastNews ? D(new Date(B.lastNews + 288e5).toISOString().slice(0, 10)).md + ' ' + hm(B.lastNews) : '还没有') + '<br>汇率更新：' + (B.rates.latest ? D(B.rates.latest).md : '还没有')) + (H ? '<br>' + ghLine() : !c ? '' : GD.st === 'off' ? '<br>Google Drive：还没连上 <button class="lk" data-gd>登录 Google</button>' : '<br>' + esc(GD.st === 'ok' ? c.text : 'Google Drive：连接中')) + (B.gh ? '<br>GitHub 版：<button class="lk" data-gs>送去 GitHub 版</button>' + (GS.msg ? '（' + esc(GS.msg) + '）' : B.ghNew ? '（还有 ' + B.ghNew + ' 个没送）' : B.ghNew === 0 ? '（网页都是最新的）' : '') : '');
+  $('#foot').innerHTML = (s.running ? '正在更新：' + esc(s.step || '准备中') + (s.total ? ' ' + s.done + '/' + s.total : '') : '新闻更新：' + (B.lastNews ? D(new Date(B.lastNews + 288e5).toISOString().slice(0, 10)).md + ' ' + hm(B.lastNews) : '还没有') + '<br>汇率更新：' + (B.rates.latest ? D(B.rates.latest).md : '还没有')) + (H ? '<br>' + ghLine() : !c ? '' : GD.st === 'off' ? '<br>Google Drive：还没连上 <button class="lk" data-gd>登录 Google</button>' : '<br>' + esc(GD.st === 'ok' ? c.text : 'Google Drive：连接中')) + (B.gh ? '<br>GitHub 版：<button class="lk" data-gs>送去 GitHub 版</button>' + (GS.msg ? '（' + esc(GS.msg) + '）' : B.ghNew ? '（还有 ' + B.ghNew + ' 个没送）' : B.ghNew === 0 ? '（网页都是最新的）' : '') : ''); $$('.pcs').forEach(function (n) { var h = pcBox(); if (n.wbh !== h) { n.wbh = h; n.innerHTML = h; } });
 }
 document.addEventListener('click', function (e) {
   var t = e.target.closest('[data-t]'); if (t) {
@@ -130,8 +158,9 @@ function ghBox() {
   if (x.part && !x.done) return '<div class="box ghb"><h3>还没送完' + (x.part > 0 ? '，还差 ' + x.part + ' 个' : '') + '</h3>' + er + '<p>' + (H.hasPc() ? '已经送到的不会重送。' : '电脑版的窗口关掉了。重新打开它，再按「送去 GitHub 版」。') + '</p>' + (H.hasPc() ? '<button class="btn" data-gp>' + (H.live() ? '继续送' : '登录 Google，继续送') + '</button>' : '') + '</div>';
   if (H.hasPc()) return '<div class="box ghb"><h3>从电脑版送上来</h3><p>' + (x.done != null ? '全部送好了，这次传了 ' + x.done + ' 个档案。这个窗口可以关掉。' : '网页、照片、花费会放进你自己的 Google Drive。电脑版的窗口先别关。') + '</p><button class="btn" data-gp>' + (x.done != null ? '再送一次' : H.live() ? '开始送' : '登录 Google 然后开始') + '</button>' + er + '</div>';
   if (!x.has) return '<div class="box ghb"><h3>行程只有你自己看得到</h3><p>行程、花费、打勾都放在你自己的 Google Drive。登录一次，就会存进这台机器，以后没有网也能看。</p><button class="btn" data-gl>登录 Google</button>' + er + '</div>';
-  return '<div class="box ghb sm"><p>' + ghLine() + ' <button class="lk" data-gx>从这台机器删掉</button></p>' + (x.needPic && !H.live() ? '<p>还没看过的照片，要登录 Google 才拿得到。</p>' : '') + er + '</div>';
+  return '<div class="box ghb sm"><p>' + ghLine() + ' <button class="lk" data-gx>从这台机器删掉</button></p>' + '<p>新的行程要在电脑版按「送去 GitHub 版」，才会来到这里。</p>' + (x.needPic && !H.live() ? '<p>还没看过的照片，要登录 Google 才拿得到。</p>' : '') + er + '</div>';
 }
+function pcBox() { return H || G || !B.gh || !B.ghNew ? '' : '<div class="box ghb"><h3>GitHub 版还没有最新的行程</h3><p>' + (GS.msg ? esc(GS.msg) : '还有 ' + B.ghNew + ' 个档案没送。按了会开一个新窗口，在那里登录 Google 就开始送，两个窗口都先不要关。') + '</p><button class="btn" data-gs>送去 GitHub 版</button></div>'; }
 function ghDraw() { if (!B) return; foot(); $$('.ghs').forEach(function (n) { n.innerHTML = ghBox(); }); }
 if (H) { H.x.on.push(ghDraw); window.WB_BOOT = function () { return api('boot').then(function (b) { setBoot(b); nav(); if ((cur.mod !== 'page' && cur.mod !== 'full') || !$('.fr iframe')) route(true); }); }; }
 
@@ -141,7 +170,7 @@ function gsHold() {                                                // 送的时�
   clearTimeout(GS.t); GS.t = setTimeout(function () { if (GS.off) GS.off(); GS.off = null; if (GS.msg) { GS.msg = ''; foot(); } }, 180e3);
   if (!GS.off && navigator.locks) { GS.off = function () {}; navigator.locks.request('wbsend' + Math.random(), function () { return new Promise(function (ok) { GS.off = ok; }); }); }
 }
-function gsGo() { if (GS.w && !GS.w.closed) { GS.w.focus(); return; } GS.w = window.open(B.gh + '#/world', 'wbgh'); if (!GS.w) toast('窗口被挡住了，请允许这个网站开新窗口'); }
+function gsGo() { if (GS.w && !GS.w.closed && GS.off && GS.msg) { GS.w.focus(); return; } GS.w = window.open(B.gh + '?n=' + Date.now() + '#/world', 'wbgh'); if (!GS.w) toast('窗口被挡住了，请允许这个网站开新窗口'); }
 window.addEventListener('message', function (e) {
   var d = e.data; if (H || G || !B || !B.gh || !GS.w || e.source !== GS.w || e.origin !== new URL(B.gh).origin || !d || d.wbs !== 1 || typeof d.i !== 'number') return;
   gsHold(); function back(o) { o.wbs = 1; o.i = d.i; if (!GS.w.closed) GS.w.postMessage(o, e.origin); } var a = d.a || {}, p;
@@ -307,11 +336,12 @@ var MW = ['', '避开', '还可以', '最合适'], CW = ['', '便宜', '普通',
 function vWorld(id) {
   if (id && PL[id]) return vPlace(PL[id]);
   var up = B.places.map(function (p) { return { p: p, t: parseTrip(p) }; }).filter(function (x) { return x.t && x.t.b >= B.today && (x.p.status === 'bought' || x.p.status === 'set'); }).sort(function (a, b) { return a.t.a < b.t.a ? -1 : 1; });
-  var ww = PG.world ? '<a class="tp ww" href="#/page/world"><h3>' + esc(PG.world.g.label) + '</h3><p>每一趟都写好每天去哪里、大约多少钱。可以按国家和省份找，也有便宜好玩的先后次序。</p></a>' : '';
-  main.innerHTML = '<div class="page">' + mb + '<header class="hd"><div><h1>环游世界</h1><p>' + B.places.length + ' 个行程、' + Object.keys(PG).length + ' 个网页，全部收在这里。</p></div></header><div class="ghs">' + ghBox() + '</div>' + ww + (!B.places.length ? '' : '<div class="only-m" style="margin-bottom:26px"><div class="box" style="padding:8px 6px" id="mtree"></div></div>' + (up.length ? '<h2 class="h2" style="margin-top:0">快要去的</h2><div class="trips">' + up.map(function (x) { var n = Math.round((Date.parse(x.t.a) - Date.parse(B.today)) / 864e5); return '<a class="tp" href="#/world/' + x.p.id + '"><span class="cd">' + (n > 0 ? '还有 ' + n + ' 天' : '行程期间') + '</span><h3>' + esc(x.p.name) + '</h3><small>' + esc(x.p.date) + '</small></a>'; }).join('') + '</div>' : '') +
+  var ww = PG.world ? '<div class="tp ww"><h3><a href="#/page/world">' + esc(PG.world.g.label) + '</a></h3><p>每一趟都写好每天去哪里、大约多少钱。</p>' + (AT ? '<div class="wl"><a class="btn" href="#/page/world/first">先去哪里（便宜又好玩）</a><a class="btn lt" href="#/page/world/near">哪些可以一次过去</a><a class="btn lt" href="#/page/world/avoid">先不要去</a></div>' : '') + '</div>' : '', la = !AT ? '' : '<section class="lands"><h2 class="h2">全部国家 <small>按一个国家，看有哪几趟</small></h2><label class="find">' + ic('find') + '<input id="lq" type="search" placeholder="找国家或地方，例：四川、冰岛" aria-label="找国家或地方" autocomplete="off"></label><div id="lr" aria-live="polite"></div><div id="lm" class="only-m"><div class="box" style="padding:8px 6px" id="mtree"></div></div><div id="lg">' + landChips() + '</div></section>';
+  main.innerHTML = '<div class="page">' + mb + '<header class="hd"><div><h1>环游世界</h1><p>' + (AT ? AT.n + ' 趟行程，' + Math.floor(AT.c / 10) * 10 + ' 多个国家和地区。' + B.places.length + ' 个地方有详细攻略。' : B.places.length + ' 个行程、' + Object.keys(PG).length + ' 个网页，全部收在这里。') + '</p></div></header><div class="ghs">' + ghBox() + '</div><div class="pcs">' + pcBox() + '</div>' + ww + (!B.places.length ? '' : (AT ? '' : '<div class="only-m" style="margin-bottom:26px"><div class="box" style="padding:8px 6px" id="mtree"></div></div>') + (up.length ? '<h2 class="h2" style="margin-top:0">快要去的</h2><div class="trips">' + up.map(function (x) { var n = Math.round((Date.parse(x.t.a) - Date.parse(B.today)) / 864e5); return '<a class="tp" href="#/world/' + x.p.id + '"><span class="cd">' + (n > 0 ? '还有 ' + n + ' 天' : '行程期间') + '</span><h3>' + esc(x.p.name) + '</h3><small>' + esc(x.p.date) + '</small></a>'; }).join('') + '</div>' : '') + la +
     '<h2 class="h2">几时去最合适、最便宜 <small>按一个月份，看那个月去哪里好</small></h2><div class="box"><div class="leg"><span><i class="c r3"></i>天气最合适</span><span><i class="c r2"></i>还可以</span><span><i class="c r1"></i>避开</span><span><i class="c r2">省</i>机票酒店便宜的月份</span></div><div id="mx"></div></div><div class="mlist" id="ml"></div><p class="sub" style="margin-top:16px">便宜的月份是大概的淡季和我们查过的价钱，真的要买时再看当天的价。</p>') + '</div>';
   if (H) H.preload(); if (!B.places.length) { $('.hd p').textContent = '行程、花费、几时去最便宜，都收在这里。'; return; }
   if ($('#mtree')) $('#mtree').innerHTML = treeHtml();
+  if ($('#lq')) { $('#lq').oninput = function () { memo.lq = this.value; landFind(); }; if (memo.lq) { $('#lq').value = memo.lq; landFind(); } }
   var m = memo.month || Number(B.today.slice(5, 7));
   function draw() {
     $('#mx').innerHTML = '<table class="mx"><thead><tr><th></th>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (n) { return '<th><button data-m="' + n + '" class="' + (n === m ? 'on' : '') + '" aria-label="' + n + ' 月">' + n + '</button></th>'; }).join('') + '</tr></thead><tbody>' + B.places.filter(function (p) { return p.rate.some(function (x) { return x !== p.rate[0]; }); }).map(function (p) {
@@ -322,6 +352,27 @@ function vWorld(id) {
     $('#ml').innerHTML = '<div class="box" style="background:#CFE6DF"><h3>' + m + ' 月去：天气好又便宜</h3>' + li(both) + '</div><div class="box"><h3>' + m + ' 月去：天气最好，价钱普通或贵</h3>' + li(best) + '</div><div class="box" style="background:var(--sun-l)"><h3>' + m + ' 月去：便宜，天气还可以</h3>' + li(cheap) + '</div><div class="box"><h3>整年一起比</h3><a class="ml" href="#/page/cal"><b>全球旅行月历</b><p>全世界每个月去哪里，也看得到各地的天气。</p></a></div>';
   }
   draw(); $('#mx').onclick = function (e) { var b = e.target.closest('[data-m]'); if (!b) return; m = Number(b.dataset.m); memo.month = m; keep(); draw(); $('[data-m="' + m + '"]').focus(); };
+}
+/* 一个国家（或中国一个省）有哪几趟 */
+function yuan(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ','); }
+function tripCard(x) {
+  var t = AT.t[x.k], p = x.p, s = p && stat(p); if (!t) return '<a class="tp" href="#/world/' + p.id + '"><span class="cd">' + (s === 'done' ? ST[s] : '有详细攻略') + '</span><h3>' + esc(p.name) + '</h3><small>' + esc(p.sub || '') + '</small></a>';
+  return '<a class="tp' + (p ? '' : ' dr') + '" href="' + (p ? '#/world/' + p.id : '#/page/world/' + x.k) + '">' + (p ? '<span class="cd">' + (s === 'done' || s === 'bought' ? ST[s] : '有详细攻略') + '</span>' : t[7] ? '<span class="cd">先看局势</span>' : '') + '<h3>' + esc(t[0]) + '</h3><p>' + esc(t[1]) + '</p><small>' + t[2] + ' 天' + (t[4] ? '，2 个人约 RM' + yuan(t[3]) + '–' + yuan(t[4]) : '') + (t[5] ? '<br>最好：' + t[5].replace(/,/g, '、') + ' 月' : '') + '</small></a>';
+}
+function landChip(r) { return '<a class="ln' + (r.it.length ? '' : ' no') + '" href="#/land/' + esc(r.n) + '">' + (r.cc ? flag(r.cc) : '') + '<span>' + esc(r.n) + '</span>' + (r.it.length ? '<b>' + r.it.length + '</b>' : '') + '</a>'; }
+function landChips() {
+  return '<h3><a href="#/land/中国">中国</a> <small>' + AT.cn.kids.length + ' 个省市和地区，' + AT.cn.it.length + ' 趟</small></h3><div class="lns">' + AT.cn.kids.map(landChip).join('') + '</div>' + AT.G.map(function (g) { var L = g.rows.filter(function (r) { return r.it.length; }), N = g.rows.filter(function (r) { return !r.it.length; }); return '<h3>' + esc(g.n) + ' <small>' + L.length + ' 个</small></h3><div class="lns">' + L.map(landChip).join('') + '</div>' + (N.length ? '<details><summary>还有 ' + N.length + ' 个没有行程，按进去看原因</summary><div class="lns">' + N.map(landChip).join('') + '</div></details>' : ''); }).join('');
+}
+function landFind() {
+  var q = (memo.lq || '').trim().toLowerCase(), R = $('#lr'), g = $('#lg'); if (!R) return; g.hidden = $('#lm').hidden = !!q; R.innerHTML = ''; if (!q) return; var s = {}, C = AT.rows.filter(function (r) { return r.n.toLowerCase().indexOf(q) >= 0; }), T = [];
+  C.concat(AT.rows).forEach(function (r) { r.it.forEach(function (x) { var k = x.k || x.p.id, t = AT.t[x.k]; if (!s[k] && (C.indexOf(r) >= 0 || (x.p ? x.p.name : '').toLowerCase().indexOf(q) >= 0 || (t && (t[0] + t[1] + (AT.s[x.k] || '')).toLowerCase().indexOf(q) >= 0))) { s[k] = 1; T.push(x); } }); });
+  R.innerHTML = (C.length ? '<div class="lns" style="margin:12px 0">' + C.map(landChip).join('') + '</div>' : '') + (T.length ? '<div class="trips" style="margin-top:12px">' + T.slice(0, 40).map(tripCard).join('') + '</div>' : C.length ? '' : '<p class="sub" style="margin-top:12px">没有找到「' + esc(q) + '」，换一个字试试。</p>');
+}
+function vLand(n) {
+  var r = AT && AT.by[n]; if (!r) { main.innerHTML = '<div class="page"><div class="empty">找不到这个国家。<br><br><a class="btn" href="#/world">回去环游世界</a></div></div>'; if (H) H.preload(); return; }
+  var c = ic('chev').replace('<svg', '<svg width="12"');
+  main.innerHTML = '<div class="page">' + mb + '<div class="crumb"><a href="#/world">环游世界</a>' + (r.up ? c + (AT.by[r.up] ? '<a href="#/land/' + esc(r.up) + '">' + esc(r.up) + '</a>' : '<span>' + esc(r.up) + '</span>') : '') + '</div><header class="hd"><div><h1 class="lh">' + (r.cc ? flag(r.cc) : '') + esc(r.n) + '</h1><p>' + (r.it.length ? r.it.length + ' 趟行程' + (r.it.length > 1 ? '，每次选一趟就好' : '') : '现在没有行程') + '</p></div></header>' +
+    (r.kids ? r.kids.map(function (v) { return '<h2 class="h2">' + esc(v.n) + ' <small>' + v.it.length + ' 趟</small></h2><div class="trips">' + v.it.map(tripCard).join('') + '</div>'; }).join('') : r.it.length ? '<div class="trips">' + r.it.map(tripCard).join('') + '</div>' : '') + (r.why ? '<div class="box"' + (r.it.length ? ' style="margin-top:16px"' : '') + '><p>' + esc(r.why) + '</p></div>' : '') + (r.it.length ? '<p class="sub" style="margin-top:18px">钱是 2 个人住一间房的估计。没有写「有详细攻略」的是初稿，真的要去再仔细查。</p>' : '') + '</div>';
 }
 function vPlace(p) {
   var s = stat(p), now = Number(B.today.slice(5, 7)), sel = now, dated = parseTrip(p); if (dated && s !== 'done') sel = Number(dated.a.slice(5, 7));
@@ -335,8 +386,8 @@ function vPlace(p) {
 var FR = {};                                                     // 口令 → 那一页
 function vPage(id, solo) {
   var x = PG[id]; if (!x) { main.innerHTML = '<div class="page">' + (H && !H.x.has ? '<div class="ghs">' + ghBox() + '</div>' : '<div class="empty">找不到这一页。</div>') + '</div>'; if (H) H.preload(); return; }
-  document.body.classList.toggle('solo', !!solo); var sib = x.p ? x.p.pages : [x.g];
-  main.innerHTML = '<div class="view"><div class="vb">' + (solo ? '' : '<a class="ib" href="#/world' + (x.p ? '/' + x.p.id : '') + '" aria-label="回去">' + ic('back') + '</a>') + '<span class="ttl">' + esc(x.p ? x.p.name : x.g.label) + '</span><div class="chips">' + (x.p ? sib.map(function (g) { return '<a class="chip' + (g.id === id ? ' on' : '') + '" href="#/' + (solo ? 'full' : 'page') + '/' + g.id + '">' + esc(g.label) + '</a>'; }).join('') : '') + '</div><button class="ib" id="vre" aria-label="重新打开这一页">' + ic('re') + '</button>' + (G || solo ? '' : '<button class="ib" id="vout" aria-label="开大窗口">' + ic('out') + '</button>') + '</div><div class="fr"><div class="wait"><img src="' + asset('logo.svg') + '" alt=""><p>正在打开' + esc(x.g.label) + '…</p></div></div></div>';
+  document.body.classList.toggle('solo', !!solo); var sib = x.p ? x.p.pages : [x.g], sub = !solo && AT && AT.t[cur.sub], bk = sub && AT.rows.filter(function (r) { return r !== AT.cn && r.it.some(function (y) { return y.k === cur.sub; }); })[0];
+  main.innerHTML = '<div class="view"><div class="vb">' + (solo ? '' : '<a class="ib" href="#/' + (bk ? 'land/' + esc(bk.n) : 'world' + (x.p ? '/' + x.p.id : '')) + '" aria-label="回去">' + ic('back') + '</a>') + '<span class="ttl">' + esc(sub ? sub[0] : x.p ? x.p.name : x.g.label) + '</span><div class="chips">' + (x.p ? sib.map(function (g) { return '<a class="chip' + (g.id === id ? ' on' : '') + '" href="#/' + (solo ? 'full' : 'page') + '/' + g.id + '">' + esc(g.label) + '</a>'; }).join('') : '') + '</div><button class="ib" id="vre" aria-label="重新打开这一页">' + ic('re') + '</button>' + (G || solo ? '' : '<button class="ib" id="vout" aria-label="开大窗口">' + ic('out') + '</button>') + '</div><div class="fr"><div class="wait"><img src="' + asset('logo.svg') + '" alt=""><p>正在打开' + esc(x.g.label) + '…</p></div></div></div>';
   var on = $('.vb .chip.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
   $('#vre').onclick = function () { vPage(id, solo); }; if ($('#vout')) $('#vout').onclick = function () { window.open(location.pathname + '#/full/' + id, '_blank'); };
   return api('page', { id: id }).then(function (r) { if ((cur.mod === 'page' || cur.mod === 'full') && cur.arg === id) mountPage(id, r); });
@@ -347,7 +398,7 @@ function mountPage(id, r, plain) {
   var box = $('.fr'), tk = Math.random().toString(36).slice(2) + Date.now().toString(36), f = document.createElement('iframe'), h = r.html;
   h = h.replace(/src=(\\?["'])((?:g?img)\/[\w.\/-]+)\1/g, 'src=$1data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==$1 data-wsrc=$1$2$1');
   h = h.replace(/(?:\b(?:window|document|self)\.)?\blocation\.hash\b/g, '__WBL.hash');
-  var cfg = JSON.stringify({ tk: tk, db: r.db, ls: r.ls, links: B.links }).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
+  var cfg = JSON.stringify({ tk: tk, db: r.db, ls: r.ls, links: B.links, go: id === 'world' && cur.sub || '' }).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
   var head = '<script>window.__WB=' + cfg + '<\/script><script>' + window.WB_SHIM + '<\/script>', k = h.search(/<head[^>]*>/i);
   h = k >= 0 ? h.replace(/<head[^>]*>/i, function (m) { return m + head; }) : head + h;
   f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals allow-forms allow-downloads'); f.title = PG[id].g.label;
@@ -419,12 +470,13 @@ function vRates(c0) {
 }
 
 /* ---------- 换页 ---------- */
-var V = { news: vNews, paper: vPaper, world: vWorld, rates: vRates, page: vPage, full: function (a) { return vPage(a, true); } }, pos = {}, seen = '';
+var V = { news: vNews, paper: vPaper, world: vWorld, rates: vRates, page: vPage, land: vLand, full: function (a) { return vPage(a, true); } }, pos = {}, seen = '';
 function route(same) {
-  var h = hash().replace(/^#\/?/, '').split('/'), mod = V[h[0]] ? h[0] : 'news', key = hash(); pos[seen] = main.scrollTop; cur = { mod: mod, arg: decodeURIComponent(h[1] || '') };
+  var h = hash().replace(/^#\/?/, '').split('/'), mod = V[h[0]] ? h[0] : 'news', key = hash(); pos[seen] = main.scrollTop; cur = { mod: mod, arg: decodeURIComponent(h[1] || ''), sub: mod === 'page' && AT && h[1] === 'world' ? decodeURIComponent(h[2] || '') : '' };
   document.body.classList.toggle('viewing', mod === 'page' || mod === 'full'); document.body.classList.toggle('solo', mod === 'full');
-  var x = PG[cur.arg], pl = mod === 'world' ? PL[cur.arg] : (mod === 'page' && x && x.p) || null; if (pl) { var o = memo.open = memo.open || {}; if (same !== true) { o['c:' + pl.path[0]] = o['c:' + pl.path[0] + '/' + pl.path[1]] = o['p:' + pl.id] = true; keep(); } }
-  nav(); var n = (mod === 'page' && x ? (x.p ? x.p.name + ' ' : '') + x.g.label + ' · ' : ''); document.title = n + '世界报报看';
+  var x = PG[cur.arg], pl = mod === 'world' ? PL[cur.arg] : (mod === 'page' && x && x.p) || null; if (pl) { var o = memo.open = memo.open || {}; if (same !== true) { if (AT) { atOpen(function (r) { return r.it.some(function (y) { return y.p === pl; }); }); o['p:' + pl.id] = true; } else o['c:' + pl.path[0]] = o['c:' + pl.path[0] + '/' + pl.path[1]] = o['p:' + pl.id] = true; keep(); } }
+  if (AT && same !== true && (mod === 'land' || cur.sub)) { atOpen(function (r) { return mod === 'land' ? r.n === cur.arg : r.it.some(function (y) { return y.k === cur.sub && !y.p; }); }); if (mod === 'land' && AT.by[cur.arg]) memo.open['n:' + cur.arg] = true; keep(); }
+  nav(); var n = (mod === 'page' && x ? (x.p ? x.p.name + ' ' : '') + x.g.label + ' · ' : ''); if (mod === 'land') n = cur.arg + ' · '; else if (cur.sub && AT.t[cur.sub]) n = AT.t[cur.sub][0] + ' · '; document.title = n + '世界报报看';
   var back = same === true ? main.scrollTop : same === 'pop' ? pos[key] || 0 : 0; seen = key;
   Promise.resolve().then(function () { return V[mod](cur.arg); }).then(function () { if (mod === 'rates' && cur.arg) return; if (seen === key) main.scrollTop = back; }).catch(function (e) { console.error(e); main.innerHTML = '<div class="page"><div class="empty">这一页打不开：' + esc(e.message) + '<br><br><button class="btn" data-again>再试一次</button></div></div>'; });
   var a = $('#nav .tr.on'); if (a) a.scrollIntoView({ block: 'nearest' });

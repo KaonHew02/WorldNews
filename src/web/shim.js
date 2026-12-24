@@ -16,6 +16,7 @@
       if (VH === null) { try { location.hash = v; } catch (e) {} if (un(location.hash) === un(v)) { RH = location.hash; return; } }
       VH = v; setTimeout(function () { var t = document.getElementById(un(v.slice(1))); if (t) t.scrollIntoView(); dispatchEvent(new Event('hashchange')); }, 0);
     } };
+  if (W.go) window.__WBL.hash = W.go;                                // 一打开就到那一趟
   var META = { fromCache: false, hasPendingWrites: false };
 
   /* ---- 数据库 ---- */
