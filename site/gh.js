@@ -188,7 +188,7 @@
         var m = d === undefined ? mine : merge(base === undefined ? {} : base, mine, d, k === 'db' ? 3 : 1), go = Promise.resolve(); if (!same(m, d)) go = saveJ(p, m);
         return go.then(function () { return same(m, mine) ? 0 : rpc('apply', k === 'db' ? { k: k, id: id, ops: diff(mine, m) } : { k: k, id: id, data: m }); }).then(function () { return rpc('base', { k: k, id: id, data: m }); });
       });
-    }); }).then(function () { return put('files', files); }).then(pull).then(reload).then(function () { return put('at', Date.now()); }).then(function () { tell({ st: 'ok', msg: '', at: Date.now(), done: n }); })
+    }); }).then(function () { return rpc('sent', { files: L.files }); }).then(function () { return put('files', files); }).then(pull).then(reload).then(function () { return put('at', Date.now()); }).then(function () { tell({ st: 'ok', msg: '', at: Date.now(), done: n }); })
       .catch(function (e) { tell({ st: X.has ? 'ok' : 'idle', msg: '', err: e.message }); throw e; }).finally(function () { busy = null; pc.on = false; });
   }
 

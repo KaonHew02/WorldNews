@@ -101,7 +101,7 @@ function nav() {
 }
 function foot() {
   var s = B.status || {}, c = B.cloud;
-  $('#foot').innerHTML = (s.running ? '正在更新：' + esc(s.step || '准备中') + (s.total ? ' ' + s.done + '/' + s.total : '') : '新闻更新：' + (B.lastNews ? D(new Date(B.lastNews + 288e5).toISOString().slice(0, 10)).md + ' ' + hm(B.lastNews) : '还没有') + '<br>汇率更新：' + (B.rates.latest ? D(B.rates.latest).md : '还没有')) + (H ? '<br>' + ghLine() : !c ? '' : GD.st === 'off' ? '<br>Google Drive：还没连上 <button class="lk" data-gd>登录 Google</button>' : '<br>' + esc(GD.st === 'ok' ? c.text : 'Google Drive：连接中')) + (B.gh ? '<br>GitHub 版：<button class="lk" data-gs>送去 GitHub 版</button>' : '');
+  $('#foot').innerHTML = (s.running ? '正在更新：' + esc(s.step || '准备中') + (s.total ? ' ' + s.done + '/' + s.total : '') : '新闻更新：' + (B.lastNews ? D(new Date(B.lastNews + 288e5).toISOString().slice(0, 10)).md + ' ' + hm(B.lastNews) : '还没有') + '<br>汇率更新：' + (B.rates.latest ? D(B.rates.latest).md : '还没有')) + (H ? '<br>' + ghLine() : !c ? '' : GD.st === 'off' ? '<br>Google Drive：还没连上 <button class="lk" data-gd>登录 Google</button>' : '<br>' + esc(GD.st === 'ok' ? c.text : 'Google Drive：连接中')) + (B.gh ? '<br>GitHub 版：<button class="lk" data-gs>送去 GitHub 版</button>' + (B.ghNew ? '（有 ' + B.ghNew + ' 个新的）' : '') : '');
 }
 document.addEventListener('click', function (e) {
   var t = e.target.closest('[data-t]'); if (t) {
@@ -141,7 +141,7 @@ window.addEventListener('message', function (e) {
   function back(o) { o.wbs = 1; o.i = d.i; if (!GS.w.closed) GS.w.postMessage(o, e.origin); } var a = d.a || {}, p;
   if (d.op === 'get' && /^pages\/[a-z0-9-]+\/g?img\/[\w.-]+$/.test(a.path || '')) p = fetch('/' + a.path).then(function (r) { if (!r.ok) throw new Error('照片读不到'); return r.blob(); });
   else if (d.op === 'get') p = api('gh', { op: 'get', path: a.path }).then(function (r) { return new Blob([r.text], { type: r.type }); });
-  else if (d.op === 'list' || d.op === 'apply' || d.op === 'base') p = api('gh', Object.assign({}, a, { op: d.op })); else p = Promise.reject(new Error('没有这个功能'));
+  else if (d.op === 'list' || d.op === 'apply' || d.op === 'base' || d.op === 'sent') p = api('gh', Object.assign({}, a, { op: d.op })).then(function (r) { if (d.op === 'sent') { B.ghNew = 0; foot(); } return r; }); else p = Promise.reject(new Error('没有这个功能'));
   p.then(function (r) { back({ ok: r }); }, function (x) { back({ err: x.message || '出错了' }); });
 });
 
@@ -325,7 +325,7 @@ function mountPage(id, r, plain) {
   h = k >= 0 ? h.replace(/<head[^>]*>/i, function (m) { return m + head; }) : head + h;
   f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals allow-forms allow-downloads'); f.title = PG[id].g.label;
   var F = FR[tk] = { id: id, f: f, busy: 0, last: JSON.stringify(r.db), ready: false }, u = null;
-  if (H) { f.removeAttribute('sandbox'); f.src = 'frame.html'; f.onload = function () { f.onload = null; f.contentWindow.postMessage({ wbh: h }, location.origin); }; } else if (plain) f.srcdoc = h; else { u = URL.createObjectURL(new Blob([h], { type: 'text/html;charset=utf-8' })); f.src = u; }
+  if (H) { f.removeAttribute('sandbox'); f.src = 'frame.html'; f.onload = function () { f.onload = null; f.contentWindow.postMessage({ wbh: h, plain: !!plain }, location.origin); }; } else if (plain) f.srcdoc = h; else { u = URL.createObjectURL(new Blob([h], { type: 'text/html;charset=utf-8' })); f.src = u; }
   $$('iframe', box).forEach(function (x) { x.remove(); }); box.appendChild(f);
   setTimeout(function () { if (!F.hi && f.isConnected && !plain) mountPage(id, r, true); }, 7000);
   F.done = function () { F.ready = true; var w = $('.wait', box); if (w) w.remove(); if (u) setTimeout(function () { URL.revokeObjectURL(u); }, 30000); };

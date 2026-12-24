@@ -8,7 +8,7 @@
     if (e.source === parent && e.origin === me && e.data) {
       if (typeof e.data.wbh !== 'string') { if (f) f.contentWindow.postMessage(e.data, '*'); return; } if (f) return;
       f = document.createElement('iframe'); f.title = document.title; f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals allow-forms allow-downloads');
-      f.src = URL.createObjectURL(new Blob([e.data.wbh], { type: 'text/html;charset=utf-8' })); document.body.appendChild(f);
+      if (e.data.plain) f.srcdoc = e.data.wbh; else f.src = URL.createObjectURL(new Blob([e.data.wbh], { type: 'text/html;charset=utf-8' })); document.body.appendChild(f);
     } else if (f && e.source === f.contentWindow) parent.postMessage(e.data, me);
   });
 })();
