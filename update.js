@@ -73,6 +73,7 @@ async function updateNews(log = () => {}) {
   const B = Core.batches(items), fail = await runBatches(B);
   const fresh = Core.finish(items), have = {}; if (fs.existsSync(P('news'))) fs.readdirSync(P('news')).forEach(f => { have[f.slice(0, 10)] = 1; });
   const by = Core.split(fresh, have, now);
+  for (const d of Object.keys(days)) if (Core.tagDay(days[d], items) && !by[d]) writeJ(P('news', d + '.json'), days[d]);       // 旧的也补上分类
   for (const d of Object.keys(by)) {
     const day = Core.mergeInto(days[d] || readJ(P('news', d + '.json'), { date: d, items: [] }), by[d]); day.updated = now;
     writeJ(P('news', d + '.json'), day);

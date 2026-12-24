@@ -198,50 +198,70 @@ function story(x, cls, opt) {
   return '<article class="st ' + (cls || '') + '"><h3><a href="' + url(x.u) + '" target="_blank" rel="noopener">' + hi(x.t, opt.q) + '</a></h3>' + (s ? '<p>' + hi(s, opt.q) + '</p>' : '') + '<div class="m">' + fl + '<span>' + esc(x.src) + '</span>' + (x.raw ? '<span class="rw">原文，晚一点会翻成中文</span>' : '') + '<span>' + (opt.date ? D(opt.date).md : ago(x.time)) + '</span></div></article>';
 }
 function byW(a, b) { return (a.raw ? 1 : 0) - (b.raw ? 1 : 0) || b.w - a.w; }
-function dayBody(items) {
-  var top = items.filter(function (x) { return x.g; }).sort(byW), by = {}; if (!top.length) top = items.slice().sort(byW).slice(0, 9);
+function dayBody(all) {
+  var items = all.filter(function (x) { return !x.f; }), top = items.filter(function (x) { return x.g; }).sort(byW), by = {}; if (!top.length) top = items.slice().sort(byW).slice(0, 9);
   items.forEach(function (x) { x.cc.forEach(function (c) { (by[c] = by[c] || []).push(x); }); });
   Object.keys(by).forEach(function (c) { by[c].sort(byW); });
-  return { top: top, by: by };
+  var any = {}, kd = {}; all.forEach(function (x) { x.cc.forEach(function (c) { (any[c] = any[c] || []).push(x); }); if (x.k) (kd[x.k] = kd[x.k] || []).push(x); });
+  Object.keys(any).forEach(function (c) { any[c].sort(byW); }); function kw(x) { return x.w + (x.f ? 3 : 0) + (x.cc[0] === 'MY' ? 6 : 0); }                    // 分类里：大马的排前面，专门的来源排前面
+  Object.keys(kd).forEach(function (c) { kd[c].sort(function (a, b) { return (a.raw ? 1 : 0) - (b.raw ? 1 : 0) || kw(b) - kw(a); }); });
+  return { top: top, by: by, any: any, kd: kd };
 }
-function frontHtml(top) {
+function frontHtml(top, h, sm) {
   var n = 7;
-  return '<h2 class="h2">全球大事 <small>今天世界上最多人在讲的 ' + top.length + ' 件事</small></h2><section class="front" id="front"><div>' + [0, 5, 6].map(function (i) { return top[i] ? story(top[i], i ? '' : 'lead') : ''; }).join('') + '</div><div class="f2">' + top.slice(1, 5).map(function (x) { return story(x); }).join('') + '</div>' + (top.length > n ? '<div class="wide"><button class="mo" id="moreTop">再看 ' + (top.length - n) + ' 件</button></div>' : '') + '</section>';
+  return '<h2 class="h2">' + (h || '全球大事') + ' <small>' + (sm || '今天世界上最多人在讲的 ' + top.length + ' 件事') + '</small></h2><section class="front" id="front"><div>' + [0, 5, 6].map(function (i) { return top[i] ? story(top[i], i ? '' : 'lead') : ''; }).join('') + '</div><div class="f2">' + top.slice(1, 5).map(function (x) { return story(x); }).join('') + '</div>' + (top.length > n ? '<div class="wide"><button class="mo" id="moreTop">再看 ' + (top.length - n) + ' 件</button></div>' : '') + '</section>';
 }
 function coHtml(c, L, q) {
   return '<section class="co" data-cc="' + c + '"><header>' + flag(c) + '<h3>' + hi(CN[c] || c, q) + '</h3><small>' + L.length + ' 条</small></header>' + L.slice(0, 3).map(function (x) { return story(x, '', { noc: 1, q: q }); }).join('') + (L.length > 3 ? '<button class="mo" data-mo="' + c + '">再看 ' + (L.length - 3) + ' 条小事</button>' : '') + '</section>';
 }
-var RGS = ['东南亚', '东亚', '南亚中亚', '中东', '欧洲', '北美', '中南美', '大洋洲', '非洲'], nf = { r: '全部', q: '' };
-function mountNews(root, items) {
-  var d = dayBody(items), box = $('#nbox', root); nf = { r: '全部', q: '' };
-  $('#nfront', root).innerHTML = frontHtml(d.top);
-  $('#nchips', root).innerHTML = ['全部', '我要去的'].concat(RGS).map(function (r) { return '<button class="chip' + (r === nf.r ? ' on' : '') + '" data-r="' + r + '">' + r + '</button>'; }).join('');
+var RGS = ['东南亚', '东亚', '南亚中亚', '中东', '欧洲', '北美', '中南美', '大洋洲', '非洲'], nf = { r: '全部', q: '', t: 'top' };
+var KT = [['top', '重点'], ['co', '国家'], ['e', '娱乐', '电影、明星、演唱会'], ['b', '股票', '大马股市、美股、港股、公司'], ['s', '体育', '足球、羽毛球、篮球'], ['t', '科技', 'AI、手机、太空']];
+function mountNews(root, items, note) {
+  var d = dayBody(items), box = $('#nbox', root), front = $('#nfront', root), rc = $('#nchips', root); nf.r = '全部'; nf.q = '';
+  var tabs = KT.filter(function (t) { return t[0] === 'top' || t[0] === 'co' || d.kd[t[0]]; }); if (!tabs.some(function (t) { return t[0] === nf.t; })) nf.t = 'top';
+  $('#ntabs', root).innerHTML = tabs.map(function (t) { return '<button class="chip" role="tab" data-k="' + t[0] + '">' + t[1] + '</button>'; }).join('');
+  rc.innerHTML = ['全部', '我要去的'].concat(RGS).map(function (r) { return '<button class="chip" data-r="' + r + '">' + r + '</button>'; }).join('');
+  function on() { $$('#ntabs .chip', root).forEach(function (b) { var y = !nf.q.trim() && b.dataset.k === nf.t; b.classList.toggle('on', y); b.setAttribute('aria-selected', y); }); $$('.chip', rc).forEach(function (b) { b.classList.toggle('on', b.dataset.r === nf.r); }); rc.hidden = !!nf.q.trim() || nf.t !== 'co'; }
   function groups() {
-    var all = Object.keys(d.by), trip = TRIP.filter(function (c) { return d.by[c]; });
-    var q = nf.q.trim().toLowerCase(), hit = q ? all.filter(function (c) { return (CN[c] || '').toLowerCase().indexOf(q) >= 0; }) : [];
+    var q = nf.q.trim().toLowerCase(), D0 = q ? d.any : d.by, all = Object.keys(D0), trip = TRIP.filter(function (c) { return D0[c]; });
+    var hit = q ? all.filter(function (c) { return (CN[c] || '').toLowerCase().indexOf(q) >= 0; }) : [];
     if (hit.length) return [['「' + nf.q.trim() + '」的新闻', hit], ['其他地方提到「' + nf.q.trim() + '」', all.filter(function (c) { return hit.indexOf(c) < 0; })]];
+    if (q) return [['提到「' + nf.q.trim() + '」的新闻', all]];
     if (nf.r === '我要去的') return [['马来西亚 + 我要去的国家', trip]];
     if (nf.r !== '全部') return [[nf.r, all.filter(function (c) { return RG[c] === nf.r; })]];
     return [['马来西亚 + 我要去的国家', trip]].concat(RGS.map(function (r) { return [r, all.filter(function (c) { return RG[c] === r && trip.indexOf(c) < 0; })]; }));
   }
-  function draw() {
-    var q = nf.q.trim().toLowerCase(), h = '', tot = 0;
+  function pick(c) { var q = nf.q.trim().toLowerCase(), it = (q ? d.any : d.by)[c]; return q && (CN[c] || '').toLowerCase().indexOf(q) < 0 ? it.filter(function (x) { return (x.t + x.s).toLowerCase().indexOf(q) >= 0; }) : it; }
+  function drawCo() {
+    var q = nf.q.trim().toLowerCase(), h = '', tot = 0; front.innerHTML = '';
     groups().forEach(function (g) {
-      var L = g[1].slice(); if (g[1] && g[0].indexOf('我要去的') < 0) L.sort(function (a, b) { return d.by[b][0].w - d.by[a][0].w || d.by[b].length - d.by[a].length; });
-      var cards = L.map(function (c) { var it = d.by[c]; if (q && (CN[c] || '').toLowerCase().indexOf(q) < 0) it = it.filter(function (x) { return (x.t + x.s).toLowerCase().indexOf(q) >= 0; }); if (!it.length) return ''; tot++; return coHtml(c, it, q); }).filter(Boolean);
+      var L = g[1].slice(), S0 = q ? d.any : d.by; if (g[1] && g[0].indexOf('我要去的') < 0) L.sort(function (a, b) { return S0[b][0].w - S0[a][0].w || S0[b].length - S0[a].length; });
+      var cards = L.map(function (c) { var it = pick(c); if (!it.length) return ''; tot++; return coHtml(c, it, q); }).filter(Boolean);
       if (cards.length) h += '<h2 class="h2">' + esc(g[0]) + ' <small>' + cards.length + ' 个</small></h2><div class="cg">' + cards.join('') + '</div>';
     });
+    if (q && !tot) { var no = items.filter(function (x) { return !x.cc.length && (x.t + x.s).toLowerCase().indexOf(q) >= 0; }); if (no.length) { tot = 1; h = '<div class="cg"><section class="co">' + no.slice(0, 30).map(function (x) { return story(x, '', { q: q }); }).join('') + '</section></div>'; } }
     box.innerHTML = tot ? h : '<div class="empty" style="margin-top:16px">找不到「' + esc(nf.q) + '」。换一个国家名或关键词试试。</div>';
   }
+  function kCard(t, L) { return L && L.length ? '<section class="co"><header><h3>' + t[1] + '</h3><small>' + L.length + ' 条</small></header>' + L.slice(0, 4).map(function (x) { return story(x); }).join('') + '<button class="mo" data-k="' + t[0] + '">看全部' + t[1] + '新闻</button></section>' : ''; }
+  function drawTop() { front.innerHTML = frontHtml(d.top, '', note); box.innerHTML = '<h2 class="h2">今天的分类头条</h2><div class="cg">' + kCard(['co', '国家'], d.by.MY).replace('<h3>国家</h3>', flag('MY') + '<h3>马来西亚</h3>') + tabs.slice(2).map(function (t) { return kCard(t, d.kd[t[0]]); }).join('') + '</div>'; }
+  function drawK(t) {                                              // 一类：头条 + 按国家分
+    var L = d.kd[t[0]], by = {}, rest = []; front.innerHTML = frontHtml(L.slice(0, 7), t[1], t[2] + ' · ' + L.length + ' 条');
+    L.slice(7).forEach(function (x) { var c = x.cc[0] || ''; (by[c] = by[c] || []).push(x); });
+    var cs = Object.keys(by).filter(function (c) { if (c && (by[c].length > 1 || c === 'MY')) return true; rest = rest.concat(by[c]); return false; }).sort(function (a, b) { return (b === 'MY') - (a === 'MY') || by[b].length - by[a].length; }); d.now = by; by._ = rest.sort(byW);
+    box.innerHTML = L.length > 7 ? '<h2 class="h2">更多' + t[1] + '新闻</h2><div class="cg">' + cs.map(function (c) { return coHtml(c, by[c]); }).join('') + (rest.length ? '<section class="co"><header><h3>其他</h3><small>' + rest.length + ' 条</small></header>' + rest.slice(0, 3).map(function (x) { return story(x); }).join('') + (rest.length > 3 ? '<button class="mo" data-mo="_">再看 ' + (rest.length - 3) + ' 条</button>' : '') + '</section>' : '') + '</div>' : '';
+  }
+  function draw() { on(); if (nf.q.trim() || nf.t === 'co') return drawCo(); if (nf.t === 'top') return drawTop(); drawK(tabs.filter(function (t) { return t[0] === nf.t; })[0]); }
   draw();
-  $('#nchips', root).onclick = function (e) { var b = e.target.closest('.chip'); if (!b) return; nf.r = b.dataset.r; $$('.chip', this).forEach(function (x) { x.classList.toggle('on', x === b); }); draw(); var bar = $('.bar', root); if (main.scrollTop > bar.offsetTop) main.scrollTop = bar.offsetTop; };
+  function up() { var bar = $('.bar', root); if (main.scrollTop > bar.offsetTop) main.scrollTop = bar.offsetTop; }
+  rc.onclick = function (e) { var b = e.target.closest('.chip'); if (!b) return; nf.r = b.dataset.r; draw(); up(); };
   var t; $('#nq', root).oninput = function () { var v = this.value; clearTimeout(t); t = setTimeout(function () { nf.q = v; draw(); }, 180); };
   root.onclick = function (e) {
-    var m = e.target.closest('[data-mo]'); if (m) { var c = m.dataset.mo, q = nf.q.trim().toLowerCase(), it = d.by[c]; if (q && (CN[c] || '').toLowerCase().indexOf(q) < 0) it = it.filter(function (x) { return (x.t + x.s).toLowerCase().indexOf(q) >= 0; }); m.insertAdjacentHTML('beforebegin', it.slice(3).map(function (x) { return story(x, '', { noc: 1, q: q }); }).join('')); m.remove(); return; }
+    var k = e.target.closest('[data-k]'); if (k) { nf.t = k.dataset.k; nf.q = ''; $('#nq', root).value = ''; draw(); up(); return; }
+    var m = e.target.closest('[data-mo]'); if (m) { var c = m.dataset.mo, q = nf.q.trim().toLowerCase(), ks = !q && nf.t !== 'co', it = ks ? d.now[c] : pick(c); m.insertAdjacentHTML('beforebegin', it.slice(3).map(function (x) { return story(x, '', { noc: c !== '_', q: q }); }).join('')); m.remove(); return; }
     if (e.target.closest('#moreTop')) { var w = $('#front .wide', root); w.innerHTML = '<div class="f3">' + d.top.slice(7).map(function (x) { return story(x); }).join('') + '</div>'; }
   };
 }
-function newsShell(head) { return '<div class="page">' + head + '<div id="nfront"></div><h2 class="h2" style="margin-bottom:0">每个国家</h2><div class="bar"><div class="chips" id="nchips"></div><label class="find">' + ic('find') + '<input id="nq" type="search" placeholder="找国家或关键词" aria-label="找国家或关键词"></label></div><div id="nbox"></div></div>'; }
+function newsShell(head) { return '<div class="page">' + head + '<div class="bar"><div class="chips nt" id="ntabs" role="tablist" aria-label="新闻分类"></div><label class="find">' + ic('find') + '<input id="nq" type="search" placeholder="找国家或关键词" aria-label="找国家或关键词"></label></div><div class="chips" id="nchips"></div><div id="nfront"></div><div id="nbox"></div></div>'; }
 function rateStrip() {
   var C = tripCur(); return '<div class="tick" aria-label="今天的汇率">' + C.map(function (c) { var r = rinfo(c); return r ? '<a class="tk" href="#/rates/' + c + '"><span>' + esc(CU[c][0]) + ' ' + r.u + '</span><b>RM' + r.v + '</b>' + arrow(r.dv) + '</a>' : ''; }).join('') + '</div>';
 }
@@ -266,7 +286,7 @@ function vPaper(d) {
       var t = D(d), cs = {}; x.items.forEach(function (y) { y.cc.forEach(function (c) { cs[c] = 1; }); });
       main.innerHTML = newsShell('<div class="crumb"><a href="#/paper">新闻报报刊</a></div><header class="hd"><div><h1>' + t.md + ' <span style="font-size:.6em;color:var(--ink2)">' + t.w + '</span></h1><p>' + t.y + ' 年 · ' + x.items.length + ' 条新闻 · ' + Object.keys(cs).length + ' 个国家和地区</p></div><span class="sp"></span>' + (i >= 0 && ix[i + 1] ? '<a class="btn lt" href="#/paper/' + ix[i + 1] + '">前一天</a>' : '') + (i > 0 ? '<a class="btn lt" href="#/paper/' + ix[i - 1] + '">后一天</a>' : '') + '</header>');
       if (!x.items.length) { $('#nfront').innerHTML = '<div class="empty">这一天没有存到新闻。</div>'; return; }
-      mountNews(main.firstChild, x.items); $('#nfront small').textContent = '那天世界上最多人在讲的事'; markRead(d);
+      mountNews(main.firstChild, x.items, '那天世界上最多人在讲的事'); markRead(d);
     });
   }
   var u = unread(), g = {}; B.index.forEach(function (x) { var k = x.date.slice(0, 7); (g[k] = g[k] || []).push(x); });
