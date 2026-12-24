@@ -1,0 +1,53 @@
+# 每天早上 7 点多（马来西亚时间）抓新闻和汇率，存进 site/data，再放上网站。
+# 改了程式 push 到 main 也会重新放上去（那时不抓新闻）。
+name: 每天更新和上线
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7 23 * * *'
+    - cron: '37 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: 抓新闻和汇率
+        if: github.event_name != 'push'
+        run: node update.js all
+        env:
+          WB_DATA: ${{ github.workspace }}/site/data
+      - name: 存起来
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data
+          git diff --cached --quiet || git commit -m "新闻和汇率 $(TZ=Asia/Kuala_Lumpur date +%F)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5
