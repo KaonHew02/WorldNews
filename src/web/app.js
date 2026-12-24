@@ -357,7 +357,7 @@ function vWorld(id) {
 function yuan(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ','); }
 function tripCard(x) {
   var t = AT.t[x.k], p = x.p, s = p && stat(p); if (!t) return '<a class="tp" href="#/world/' + p.id + '"><span class="cd">' + (s === 'done' ? ST[s] : '有详细攻略') + '</span><h3>' + esc(p.name) + '</h3><small>' + esc(p.sub || '') + '</small></a>';
-  return '<a class="tp' + (p ? '' : ' dr') + '" href="' + (p ? '#/world/' + p.id : '#/page/world/' + x.k) + '">' + (p ? '<span class="cd">' + (s === 'done' || s === 'bought' ? ST[s] : '有详细攻略') + '</span>' : t[7] ? '<span class="cd">先看局势</span>' : '') + '<h3>' + esc(t[0]) + '</h3><p>' + esc(t[1]) + '</p><small>' + t[2] + ' 天' + (t[4] ? '，2 个人约 RM' + yuan(t[3]) + '–' + yuan(t[4]) : '') + (t[5] ? '<br>最好：' + t[5].replace(/,/g, '、') + ' 月' : '') + '</small></a>';
+  return '<a class="tp' + (p ? '' : ' dr') + '" href="' + (p ? '#/world/' + p.id : '#/page/world/' + x.k) + '">' + (p ? '<span class="cd">' + (s === 'done' || s === 'bought' ? ST[s] : '有详细攻略') + '</span>' : t[7] ? '<span class="cd">先看局势</span>' : '') + '<h3>' + esc(t[0]) + '</h3><p>' + esc(t[1]) + '</p><small>' + t[2] + ' 天' + (t[4] ? '，2 个人约 <span class="nw">RM' + yuan(t[3]) + '–' + yuan(t[4]) + '</span>' : '') + (t[5] ? '<br>最好：' + t[5].replace(/,/g, '、') + ' 月' : '') + '</small></a>';
 }
 function landChip(r) { return '<a class="ln' + (r.it.length ? '' : ' no') + '" href="#/land/' + esc(r.n) + '">' + (r.cc ? flag(r.cc) : '') + '<span>' + esc(r.n) + '</span>' + (r.it.length ? '<b>' + r.it.length + '</b>' : '') + '</a>'; }
 function landChips() {
