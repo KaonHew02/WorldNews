@@ -36,6 +36,7 @@ var P = {
   go: '<path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14"/>', cam: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
   spend: '<path d="M6 3.500h12v17l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>', list: '<path d="M4 6.500l1.500 1.500L8 5M4 12.500l1.500 1.500L8 11M4 18.500l1.500 1.500L8 17M11.500 6.500H20M11.500 12.500H20M11.500 18.500H20"/>',
   bag: '<path d="M5 8h14v12H5zM9 8V5h6v3M9 12v4M15 12v4"/>', gift: '<path d="M4 9h16v4H4zM6 13v7h12v-7M12 9v11M12 9c-5 0-5-5-2-5 1.500 0 2 2.500 2 5zM12 9c5 0 5-5 2-5-1.500 0-2 2.500-2 5z"/>', tag: '<path d="M4 4h8l8 8-8 8-8-8z"/><circle cx="8.500" cy="8.500" r="1.300"/>', cal: '<path d="M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7"/>',
+  mine: '<rect x="4" y="4" width="7" height="7" rx="1.500"/><rect x="13" y="4" width="7" height="7" rx="1.500"/><rect x="4" y="13" width="7" height="7" rx="1.500"/><rect x="13" y="13" width="7" height="7" rx="1.500"/>',
   chev: '<path d="M9 5l7 7-7 7"/>', back: '<path d="M15 5l-7 7 7 7"/>', re: '<path d="M19 12a7 7 0 1 1-2-5M19 4v4h-4"/>', out: '<path d="M13 5h6v6M19 5l-9 9M10 6H5v13h13v-5"/>', find: '<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5 5"/>'
 };
 function ic(n) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[n] + '</svg>'; }
@@ -105,7 +106,7 @@ var ST = { bought: '机票买了', set: '日期定了', tentative: '暂定日期
 function stat(p) { var t = parseTrip(p), s = p.status; if (t && t.b < B.today) s = 'done'; return s; }
 
 /* ---------- 左边 / 下面的目录 ---------- */
-var MODS = [['news', '每日新闻'], ['paper', '新闻报报刊'], ['world', '环游世界'], ['rates', '汇率']], cur = { mod: 'news', arg: '' };
+var MODS = [['news', '每日新闻'], ['paper', '新闻报报刊'], ['world', '环游世界'], ['rates', '汇率'], ['mine', '其他网页']], cur = { mod: 'news', arg: '' };
 function unread() { return B.index.filter(function (x) { return !B.read[x.date]; }).length; }
 function treeHtml() {
   var o = memo.open || (memo.open = {});
@@ -113,7 +114,7 @@ function treeHtml() {
   if (AT) return '<div class="tree">' + B.tools.filter(function (g) { return g.id === 'world'; }).map(tool).join('') + atRow(AT.cn, 'lv0') + AT.G.map(function (g) {
     var k = 'a:' + g.n, op = !!o[k], L = g.rows.filter(live), no = g.rows.length - L.length;
     return '<div class="' + (op ? 'open' : '') + '"><button class="tr lv0" data-t="' + esc(k) + '" aria-expanded="' + op + '"><span class="chev">' + ic('chev') + '</span><span class="cw">' + esc(g.n) + (op ? '' : '<small>' + esc(L.slice(0, 12).map(function (r) { return r.n; }).join('、')) + '</small>') + '</span><span class="n">' + L.length + ' 个</span></button>' + (op ? '<div class="kids">' + L.map(function (r) { return atRow(r, 'ct'); }).join('') + (no ? '<a class="tr pg" href="#/page/world/land">' + ic('list') + '<span>还有 ' + no + ' 个没有行程，看原因</span></a>' : '') + '</div>' : '') + '</div>';
-  }).join('') + B.tools.filter(function (g) { return g.id !== 'world'; }).map(tool).join('') + '</div>';
+  }).join('') + B.tools.filter(function (g) { return g.id !== 'world' && !g.g; }).map(tool).join('') + '</div>';
   return '<div class="tree">' + B.tools.filter(function (g) { return g.id === 'world'; }).map(tool).join('') + TREE.map(function (c) {
     var ck = 'c:' + c.n, co = !!o[ck];
     return '<div class="' + (co ? 'open' : '') + '"><button class="tr lv0" data-t="' + esc(ck) + '" aria-expanded="' + co + '"><span class="chev">' + ic('chev') + '</span>' + flag(c.cc) + '<span>' + esc(c.n) + '</span><span class="n">' + c.num + '</span></button>' + (!co ? '' : '<div class="kids">' + c.kids.map(function (v) {
@@ -122,7 +123,7 @@ function treeHtml() {
       var vk = ck + '/' + v.n, vo = !!o[vk];
       return '<div class="' + (vo ? 'open' : '') + '"><button class="tr" data-t="' + esc(vk) + '" aria-expanded="' + vo + '"><span class="chev">' + ic('chev') + '</span><span>' + esc(v.n) + '</span></button>' + (vo ? '<div class="kids">' + body + '</div>' : '') + '</div>';
     }).join('') + '</div>') + '</div>';
-  }).join('') + B.tools.filter(function (g) { return g.id !== 'world'; }).map(tool).join('') + '</div>';
+  }).join('') + B.tools.filter(function (g) { return g.id !== 'world' && !g.g; }).map(tool).join('') + '</div>';
 }
 function atRow(r, c) {
   if (!r.it.length && !r.kids) return '<a class="tr ' + c + ' wi' + (cur.mod === 'land' && cur.arg === r.n ? ' on' : '') + '" href="#/land/' + esc(r.n) + '"><span class="chev"></span>' + (r.cc ? flag(r.cc) : '') + '<span>' + esc(r.n) + '<small>跟' + esc(AT.h[r.w[0]]) + '一起去</small></span></a>';
@@ -135,7 +136,7 @@ function plHtml(x) {                                                 // 一个�
 }
 function here() { return cur.mod !== 'page' ? '' : '#/page/' + cur.arg + (cur.sub ? '/' + cur.sub : '') + (cur.part ? '/' + cur.part : ''); }
 function nav() {
-  if (!B) return; var u = unread(), on = cur.mod === 'page' || cur.mod === 'land' ? 'world' : cur.mod, wo = memo.tree !== false;
+  if (!B) return; var u = unread(), on = cur.mod === 'page' && PG[cur.arg] && PG[cur.arg].g && PG[cur.arg].g.g ? 'mine' : cur.mod === 'page' || cur.mod === 'land' ? 'world' : cur.mod, wo = memo.tree !== false;
   $('#nav').innerHTML = MODS.filter(function (m) { return m[0] !== 'world'; }).concat(MODS.filter(function (m) { return m[0] === 'world'; })).map(function (m) {      // 国家表很长，放最后
     var n = '<a class="nv' + (on === m[0] ? ' on' : '') + '" href="#/' + m[0] + '">' + ic(m[0]) + m[1] + (m[0] === 'paper' && u ? '<b title="还没看的日子">' + u + '</b>' : '') + '</a>';
     return m[0] !== 'world' ? n : '<div class="nvw">' + n + '<button class="tg' + (wo ? ' open' : '') + '" data-tree aria-label="打开或收起目录" aria-expanded="' + wo + '"><span class="chev">' + ic('chev') + '</span></button></div>' + (wo ? treeHtml() : '');
@@ -405,12 +406,20 @@ function vPlace(p) {
   draw(); $('#yr').onclick = function (e) { var b = e.target.closest('[data-i]'); if (b) { sel = Number(b.dataset.i); draw(); $('[data-i="' + sel + '"]').focus(); } };
 }
 
+/* ---------- 其他网页：旅行以外的，也是抄好的一份 ---------- */
+function vMine() {
+  var L = B.tools.filter(function (g) { return g.g; }), Gs = []; L.forEach(function (g) { if (Gs.indexOf(g.g) < 0) Gs.push(g.g); });
+  main.innerHTML = '<div class="page"><header class="hd"><div><h1>其他网页</h1><p>' + (L.length ? L.length + ' 个旅行以外的网页，都在这里留了一份。' : '旅行以外的网页会放在这里。') + '</p></div></header>' + (L.length ? '' : '<div class="ghs">' + ghBox() + '</div>') + Gs.map(function (n, i) {
+    return '<h2 class="h2"' + (i ? '' : ' style="margin-top:0"') + '>' + esc(n) + '</h2><div class="trips">' + L.filter(function (g) { return g.g === n; }).map(function (g) { return '<a class="tp" href="#/page/' + g.id + '"><h3>' + esc(g.label) + '</h3><p>' + esc(g.d || '') + '</p></a>'; }).join('') + '</div>';
+  }).join('') + '</div>'; if (H) H.preload();
+}
+
 /* ---------- 看网页 ---------- */
 var FR = {};                                                     // 口令 → 那一页
 function vPage(id, solo) {
   var x = PG[id]; if (!x) { main.innerHTML = '<div class="page">' + (H && !H.x.has ? '<div class="ghs">' + ghBox() + '</div>' : '<div class="empty">找不到这一页。</div>') + '</div>'; if (H) H.preload(); return; }
-  document.body.classList.toggle('solo', !!solo); var tk0 = dk(), it = !solo && AT && tk0 ? atItem(tk0) : null, pl = x.p || (it && it.x.p) || null, L = solo ? x.p ? x.p.pages.map(function (g) { return { l: g.label, h: '#/full/' + g.id }; }) : [] : pl ? pgs({ p: pl }) : it ? pgs(it.x) : [], me = solo ? '#/full/' + id : here(), ti = pl ? pl.name : it ? AT.t[tk0][8] || AT.t[tk0][0] : x.k ? AT.t[x.k][8] : x.g.label, now = L.filter(function (g) { return g.h === me; })[0];
-  main.innerHTML = '<div class="view"><div class="vb">' + (solo ? '' : '<a class="ib" href="#/' + (it && !pl ? 'land/' + esc(it.r.n) : 'world' + (pl ? '/' + pl.id : '')) + '" aria-label="回去">' + ic('back') + '</a>') + '<span class="ttl">' + esc(ti) + '</span><div class="chips">' + L.map(function (g) { return '<a class="chip' + (g === now ? ' on' : '') + '" href="' + g.h + '">' + esc(g.l) + '</a>'; }).join('') + '</div><button class="ib" id="vre" aria-label="重新打开这一页">' + ic('re') + '</button>' + (G || solo ? '' : '<button class="ib" id="vout" aria-label="开大窗口">' + ic('out') + '</button>') + '</div><div class="fr"><div class="wait"><img src="' + asset('logo.svg') + '" alt=""><p>正在打开' + esc(now ? now.l : x.g.label) + '…</p></div></div></div>';
+  document.body.classList.toggle('solo', !!solo); var tk0 = dk(), it = !solo && AT && tk0 ? atItem(tk0) : null, pl = x.p || (it && it.x.p) || null, L = solo ? x.p ? x.p.pages.map(function (g) { return { l: g.label, h: '#/full/' + g.id }; }) : [] : pl ? pgs({ p: pl }) : it ? pgs(it.x) : x.g.g ? B.tools.filter(function (g) { return g.g === x.g.g; }).map(function (g) { return { l: g.label, h: '#/page/' + g.id }; }) : [], me = solo ? '#/full/' + id : here(), ti = pl ? pl.name : it ? AT.t[tk0][8] || AT.t[tk0][0] : x.k ? AT.t[x.k][8] : x.g.label, now = L.filter(function (g) { return g.h === me; })[0];
+  main.innerHTML = '<div class="view"><div class="vb">' + (solo ? '' : '<a class="ib" href="#/' + (x.g && x.g.g ? 'mine' : it && !pl ? 'land/' + esc(it.r.n) : 'world' + (pl ? '/' + pl.id : '')) + '" aria-label="回去">' + ic('back') + '</a>') + '<span class="ttl">' + esc(x.g && x.g.g && !solo ? x.g.g : ti) + '</span><div class="chips">' + L.map(function (g) { return '<a class="chip' + (g === now ? ' on' : '') + '" href="' + g.h + '">' + esc(g.l) + '</a>'; }).join('') + '</div><button class="ib" id="vre" aria-label="重新打开这一页">' + ic('re') + '</button>' + (G || solo ? '' : '<button class="ib" id="vout" aria-label="开大窗口">' + ic('out') + '</button>') + '</div><div class="fr"><div class="wait"><img src="' + asset('logo.svg') + '" alt=""><p>正在打开' + esc(now ? now.l : x.g.label) + '…</p></div></div></div>';
   var on = $('.vb .chip.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
   $('#vre').onclick = function () { vPage(id, solo); }; if ($('#vout')) $('#vout').onclick = function () { window.open(location.pathname + '#/full/' + id, '_blank'); };
   return api('page', { id: id }).then(function (r) { if ((cur.mod === 'page' || cur.mod === 'full') && cur.arg === id) mountPage(id, r); });
@@ -493,7 +502,7 @@ function vRates(c0) {
 }
 
 /* ---------- 换页 ---------- */
-var V = { news: vNews, paper: vPaper, world: vWorld, rates: vRates, page: vPage, land: vLand, full: function (a) { return vPage(a, true); } }, pos = {}, seen = '';
+var V = { news: vNews, paper: vPaper, world: vWorld, rates: vRates, mine: vMine, page: vPage, land: vLand, full: function (a) { return vPage(a, true); } }, pos = {}, seen = '';
 function route(same) {
   var h = hash().replace(/^#\/?/, '').split('/'), mod = V[h[0]] ? h[0] : 'news', key = hash(); pos[seen] = main.scrollTop; cur = { mod: mod, arg: decodeURIComponent(h[1] || ''), sub: '', part: '' }; if (mod === 'page' && AT) { if (h[1] === 'world') { cur.sub = decodeURIComponent(h[2] || ''); cur.part = h[3] || ''; } else cur.part = h[2] || ''; }
   document.body.classList.toggle('viewing', mod === 'page' || mod === 'full'); document.body.classList.toggle('solo', mod === 'full');
