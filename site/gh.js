@@ -7,7 +7,7 @@
   if (window.top !== window) { document.documentElement.textContent = ''; return; }              // 不给别的网站把它放进框里
   var CID = '334815807347-jdlm9qsvq86r744noadki1561837ssdk.apps.googleusercontent.com', SCOPE = 'https://www.googleapis.com/auth/drive.file';
   var ROOT = '世界报报看 GitHub', DRV = 'https://www.googleapis.com/drive/v3/files', UP = 'https://www.googleapis.com/upload/drive/v3/files', PC = 'http://localhost:8790';
-  var X = { st: 'idle', msg: '', err: '', at: 0, left: 0, has: false, part: 0, done: null, on: [] };                    // 给画面看的状态
+  var X = { st: 'idle', msg: '', err: '', at: 0, left: 0, has: false, part: 0, done: null, old: false, on: [] };                    // 给画面看的状态
   function tell(o) { Object.keys(o || {}).forEach(function (k) { X[k] = o[k]; }); X.on.forEach(function (f) { f(X); }); }
   function canon(x) { if (!x || typeof x !== 'object') return x; if (Array.isArray(x)) return x.map(canon); var o = {}; Object.keys(x).sort().forEach(function (k) { o[k] = canon(x[k]); }); return o; }
   function same(a, b) { return a === b || JSON.stringify(canon(a)) === JSON.stringify(canon(b)); }
@@ -126,8 +126,9 @@
   }
   var A = {
     boot: function () {
-      sAt = 0; return Promise.all([state(), file('data/news_index.json').catch(function () { return []; }), file('data/rates.json').catch(function () { return { days: {}, latest: '' }; }), get('f:places.json', null), get('f:links.json', {}), get('read', {}), get('at', 0)]).then(function (r) {
-        var p = r[3]; X.has = !!p; X.at = r[6]; if (X.st !== 'busy') X.st = p ? 'ok' : 'idle'; count(); A.rates = r[2];
+      sAt = 0; return Promise.all([state(), file('data/news_index.json').catch(function () { return []; }), file('data/rates.json').catch(function () { return { days: {}, latest: '' }; }), get('f:places.json', null), get('f:links.json', {}), get('read', {}), get('at', 0), get('m:places.json', ''), file('ver.json').catch(function () { return null; })]).then(function (r) {
+        var p = r[3]; X.old = !!p && !!r[8] && Array.isArray(r[8].p) && r[8].p.indexOf(r[7]) > 0;          // 手上的行程是旧的，新的还在电脑版没送来
+        X.has = !!p; X.at = r[6]; if (X.st !== 'busy') X.st = p ? 'ok' : 'idle'; count(); A.rates = r[2];
         return { places: p ? p.places : [], tools: p ? p.tools : [], links: r[4], rates: r[2], index: r[1], countries: Core.COUNTRIES.map(function (c) { return [c.cc, c.zh, c.region]; }), today: Core.dayOf(Date.now()), read: r[5], lastNews: r[0].lastNews || 0, lastError: r[0].lastError || '', status: { running: false }, mode: 'gh', cloud: null };
       });
     },

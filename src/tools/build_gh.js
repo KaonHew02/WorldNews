@@ -19,6 +19,9 @@ for (const f of ['app.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.pn
 /* 做 app 的原本档案也放一份在 src/（行程、花费不在里面），电脑坏了可以拿回来 */
 const SRC = ['server.js', 'cloud.js', 'ops.js', 'start.vbs', 'countries.txt', '使用说明.md', 'tools', 'web', 'google/Code.gs', 'google/appsscript.json'];
 fs.rmSync(O('src'), { recursive: true, force: true }); for (const f of SRC) fs.cpSync(R(f), O('src', f), { recursive: true });
+/* 行程清单的指纹（最新的放第一个），GitHub 版用来知道自己拿到的是不是旧的；看不出内容 */
+const md5 = b => require('crypto').createHash('md5').update(b).digest('hex'), vf = O('site', 'ver.json'), snt = path.join(DATA, 'gh_sent.json'), was = fs.existsSync(vf) ? JSON.parse(rd(vf)).p : fs.existsSync(snt) ? [JSON.parse(rd(snt))['places.json']] : [], now = md5(fs.readFileSync(path.join(DATA, 'places.json')));
+wr(vf, JSON.stringify({ p: [now].concat(was.filter(x => x && x !== now)).slice(0, 12) }));
 /* 新闻和汇率：第一次才抄过去，之后由 GitHub 自己更新 */
 const D = (...a) => O('site', 'data', ...a);
 if (!fs.existsSync(D('news'))) {

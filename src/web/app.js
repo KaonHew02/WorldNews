@@ -150,7 +150,7 @@ document.addEventListener('click', function (e) {
 /* ---------- GitHub 版：行程要登录 Google 才看得到 ---------- */
 function ghLine() {
   var x = H.x; if (x.st === 'busy') return esc(x.msg || '同步中'); if (!x.has) return '行程：<button class="lk" data-gl>登录 Google</button>';
-  return (x.left ? x.left + ' 个改动还没送去 Drive ' : 'Google Drive：' + (x.at ? '已同步 ' + D(new Date(x.at + 288e5).toISOString().slice(0, 10)).md + ' ' + hm(x.at) : '')) + (H.live() ? '' : ' <button class="lk" data-gl>' + (x.left ? '现在送' : '再同步') + '</button>');
+  return (x.left ? x.left + ' 个改动还没送去 Drive ' : 'Google Drive：' + (x.at ? '已同步 ' + D(new Date(x.at + 288e5).toISOString().slice(0, 10)).md + ' ' + hm(x.at) : '')) + (H.live() ? '' : ' <button class="lk" data-gl>' + (x.left ? '现在送' : '再同步') + '</button>') + (x.old ? '<br><a class="lk" href="#/world">行程还是旧的，看怎样更新</a>' : '');
 }
 function ghBox() {
   if (!H) return ''; var x = H.x, er = x.err ? '<p class="alert" style="margin:12px 0 0">' + esc(x.err) + '</p>' : '';
@@ -158,6 +158,7 @@ function ghBox() {
   if (x.part && !x.done) return '<div class="box ghb"><h3>还没送完' + (x.part > 0 ? '，还差 ' + x.part + ' 个' : '') + '</h3>' + er + '<p>' + (H.hasPc() ? '已经送到的不会重送。' : '电脑版的窗口关掉了。重新打开它，再按「送去 GitHub 版」。') + '</p>' + (H.hasPc() ? '<button class="btn" data-gp>' + (H.live() ? '继续送' : '登录 Google，继续送') + '</button>' : '') + '</div>';
   if (H.hasPc()) return '<div class="box ghb"><h3>从电脑版送上来</h3><p>' + (x.done != null ? '全部送好了，这次传了 ' + x.done + ' 个档案。这个窗口可以关掉。' : '网页、照片、花费会放进你自己的 Google Drive。电脑版的窗口先别关。') + '</p><button class="btn" data-gp>' + (x.done != null ? '再送一次' : H.live() ? '开始送' : '登录 Google 然后开始') + '</button>' + er + '</div>';
   if (!x.has) return '<div class="box ghb"><h3>行程只有你自己看得到</h3><p>行程、花费、打勾都放在你自己的 Google Drive。登录一次，就会存进这台机器，以后没有网也能看。</p><button class="btn" data-gl>登录 Google</button>' + er + '</div>';
+  if (x.old) return '<div class="box ghb"><h3>这里的行程还是旧的</h3><p>新的行程还在电脑版里，没有送来。在这里按「登录 Google」也拿不到，要这样送：</p><ol class="stp"><li>打开电脑桌面的「世界报报看」。</li><li>按左下角的「送去 GitHub 版」，会开一个新窗口。</li><li>在新窗口按「登录 Google 然后开始」。</li><li>等到写「全部送好了」，才关掉窗口。</li></ol>' + er + '</div>';
   return '<div class="box ghb sm"><p>' + ghLine() + ' <button class="lk" data-gx>从这台机器删掉</button></p>' + '<p>新的行程要在电脑版按「送去 GitHub 版」，才会来到这里。</p>' + (x.needPic && !H.live() ? '<p>还没看过的照片，要登录 Google 才拿得到。</p>' : '') + er + '</div>';
 }
 function pcBox() { return H || G || !B.gh || !B.ghNew ? '' : '<div class="box ghb"><h3>GitHub 版还没有最新的行程</h3><p>' + (GS.msg ? esc(GS.msg) : '还有 ' + B.ghNew + ' 个档案没送。按了会开一个新窗口，在那里登录 Google 就开始送，两个窗口都先不要关。') + '</p><button class="btn" data-gs>送去 GitHub 版</button></div>'; }
@@ -176,7 +177,7 @@ window.addEventListener('message', function (e) {
   gsHold(); function back(o) { o.wbs = 1; o.i = d.i; if (!GS.w.closed) GS.w.postMessage(o, e.origin); } var a = d.a || {}, p;
   if (d.op === 'get' && /^pages\/[a-z0-9-]+\/g?img\/[\w.-]+$/.test(a.path || '')) p = fetch('/' + a.path, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('照片读不到'); return r.blob(); });
   else if (d.op === 'get') p = api('gh', { op: 'get', path: a.path }).then(function (r) { return new Blob([r.text], { type: r.type }); });
-  else if (d.op === 'list' || d.op === 'apply' || d.op === 'base' || d.op === 'sent') p = api('gh', Object.assign({}, a, { op: d.op })).then(function (r) { if (d.op === 'sent') { B.ghNew = r; foot(); } return r; }); else if (d.op === 'prog') { GS.msg = String(a.t || '').slice(0, 40); foot(); p = Promise.resolve(true); } else p = Promise.reject(new Error('没有这个功能'));
+  else if (d.op === 'list' || d.op === 'apply' || d.op === 'base' || d.op === 'sent') p = api('gh', Object.assign({}, a, { op: d.op })).then(function (r) { if (d.op === 'sent') { if (r === 0 && B.ghNew) toast('全部送好了，GitHub 版已经是最新的'); B.ghNew = r; foot(); } return r; }); else if (d.op === 'prog') { GS.msg = String(a.t || '').slice(0, 40); foot(); p = Promise.resolve(true); } else p = Promise.reject(new Error('没有这个功能'));
   p.then(function (r) { back({ ok: r }); }, function (x) { back({ err: x.message || '出错了' }); });
 });
 
