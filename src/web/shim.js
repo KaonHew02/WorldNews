@@ -17,6 +17,31 @@
       VH = v; setTimeout(function () { var t = document.getElementById(un(v.slice(1))); if (t) t.scrollIntoView(); dispatchEvent(new Event('hashchange')); }, 0);
     } };
   if (W.go) window.__WBL.hash = W.go;                                // 一打开就到那一趟
+  /* ---- 只看一部分：花费、订位清单、整理清单，从整份攻略里面抽出来 ---- */
+  if (W.cut) document.documentElement.style.visibility = 'hidden';      // 剪好才给人看，不会先闪一下整份攻略
+  if (W.cut) addEventListener('DOMContentLoaded', function () {
+    document.documentElement.style.visibility = ''; var keep = [], hid = [], shown = [];
+    function off(n) { if (n.nodeType === 1 && !/^(SCRIPT|STYLE)$/.test(n.tagName)) { n.style.setProperty('display', 'none', 'important'); hid.push(n); } }
+    function txt(n) { return n.textContent.replace(/\s+/g, ' ').trim(); }
+    W.cut.forEach(function (c) {
+      var v = document.getElementById('v-' + c[0]) || document.getElementById(c[0]); if (!v) return; keep.push(v); if (v.hidden) { v.hidden = false; shown.push(v); }
+      if (!c[1].length && !c[2].length) return; var g = [], cur = { h: null, n: [] };
+      [].slice.call(v.children).forEach(function (n) { if (n.tagName === 'H2') { g.push(cur); cur = { h: n, n: [] }; } cur.n.push(n); }); g.push(cur);
+      g.forEach(function (x) {
+        if (x.h && c[1].indexOf(txt(x.h)) >= 0) return; var ok = false;
+        if (c[2].length) x.n.forEach(function (n) {
+          var tr = [].slice.call(n.querySelectorAll('tr')), hit = tr.filter(function (r) { return r.children[0] && c[2].indexOf(txt(r.children[0])) >= 0; }); if (!hit.length || ok) { off(n); return; }
+          ok = true; tr.forEach(function (r) { if (hit.indexOf(r) < 0) off(r); });
+        }); else x.n.forEach(off);
+      });
+    });
+    if (!keep.length) return;
+    (function walk(n) { [].slice.call(n.children).forEach(function (x) { if (keep.indexOf(x) >= 0) return; if (keep.some(function (k) { return x.contains(k); })) walk(x); else off(x); }); })(document.body);
+    keep.sort(function (a, b) { return a.compareDocumentPosition(b) & 4 ? -1 : 1; });
+    if (!keep[0].querySelector('h1') || keep[0].querySelector('h1').style.display === 'none') { var h = document.createElement('h1'); h.textContent = W.ct; keep[0].insertBefore(h, keep[0].firstChild); }
+    scrollTo(0, 0); up({ k: 'cut', n: keep.length });
+    addEventListener('hashchange', function () { if (!hid) return; hid.forEach(function (n) { n.style.removeProperty('display'); }); hid = null; });      // 按了里面的「看第几天」，就变回整份攻略
+  });
   var META = { fromCache: false, hasPendingWrites: false };
 
   /* ---- 数据库 ---- */
