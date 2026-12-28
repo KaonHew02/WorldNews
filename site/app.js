@@ -316,6 +316,7 @@ function vNews() {
   var ds = B.index.slice(0, 3).map(function (x) { return x.date; });
   if (!ds.length) { main.innerHTML = '<div class="page">' + mb + '<div class="hd"><h1>每日新闻</h1><span class="sp"></span>' + reBtn() + '</div><div class="empty">还没有新闻。按「现在更新」，大约半分钟就好。</div></div>'; return; }
   return Promise.all(ds.map(getDay)).then(function (L) {
+    if (cur.mod !== 'news') return;                                // 新闻还没载完就点去别页：不要盖掉别页
     var to = Math.max.apply(0, L.map(function (x) { return x.updated || 0; })) || Date.now(), items = [].concat.apply([], L.map(function (x) { return x.items; })).filter(function (x) { return x.time > to - 864e5; });
     if (items.length < 60) items = [].concat.apply([], L.map(function (x) { return x.items; }));
     var t = D(B.today), cs = {}; items.forEach(function (x) { x.cc.forEach(function (c) { cs[c] = 1; }); });
@@ -329,6 +330,7 @@ function vPaper(d) {
   if (d) {
     var ix = B.index.map(function (x) { return x.date; }), i = ix.indexOf(d);
     return getDay(d).then(function (x) {
+      if (cur.mod !== 'paper' || cur.arg !== d) return;
       var t = D(d), cs = {}; x.items.forEach(function (y) { y.cc.forEach(function (c) { cs[c] = 1; }); });
       main.innerHTML = newsShell('<div class="crumb"><a href="#/paper">新闻报报刊</a></div><header class="hd"><div><h1>' + t.md + ' <span style="font-size:.6em;color:var(--ink2)">' + t.w + '</span></h1><p>' + t.y + ' 年 · ' + x.items.length + ' 条新闻 · ' + Object.keys(cs).length + ' 个国家和地区</p></div><span class="sp"></span>' + (i >= 0 && ix[i + 1] ? '<a class="btn lt" href="#/paper/' + ix[i + 1] + '">前一天</a>' : '') + (i > 0 ? '<a class="btn lt" href="#/paper/' + ix[i - 1] + '">后一天</a>' : '') + '</header>');
       if (!x.items.length) { $('#nfront').innerHTML = '<div class="empty">这一天没有存到新闻。</div>'; return; }
@@ -499,7 +501,7 @@ function route(same) {
   if (AT && same !== true && (mod === 'land' || ck)) { atOpen(function (r) { return mod === 'land' ? r.n === cur.arg : r.it.some(function (y) { return y.k === ck; }); }); if (ai) memo.open['p:' + (ai.x.p ? ai.x.p.id : ck)] = true; if (mod === 'land' && AT.by[cur.arg]) memo.open['n:' + cur.arg] = true; keep(); }
   nav(); var n = (mod === 'page' && x ? (x.p ? x.p.name + ' ' : '') + (atCut() || [x.g.label])[0] + ' · ' : ''); if (mod === 'land') n = cur.arg + ' · '; else if (ck && AT.t[ck]) n = (AT.t[ck][8] || AT.t[ck][0]) + ' · '; document.title = n + '世界报报看';
   var back = same === true ? main.scrollTop : same === 'pop' ? pos[key] || 0 : 0; seen = key;
-  Promise.resolve().then(function () { return V[mod](cur.arg); }).then(function () { if (mod === 'rates' && cur.arg) return; if (seen === key) main.scrollTop = back; }).catch(function (e) { console.error(e); main.innerHTML = '<div class="page"><div class="empty">这一页打不开：' + esc(e.message) + '<br><br><button class="btn" data-again>再试一次</button></div></div>'; });
+  Promise.resolve().then(function () { return V[mod](cur.arg); }).then(function () { if (mod === 'rates' && cur.arg) return; if (seen === key) main.scrollTop = back; }).catch(function (e) { console.error(e); if (seen !== key) return; main.innerHTML = '<div class="page"><div class="empty">这一页打不开：' + esc(e.message) + '<br><br><button class="btn" data-again>再试一次</button></div></div>'; });
   var a = $('#nav .tr.on'); if (a) a.scrollIntoView({ block: 'nearest' });
 }
 var acted = 0; ['click', 'keydown', 'submit'].forEach(function (n) { document.addEventListener(n, function () { acted = Date.now(); }, true); }); addEventListener('message', function () { acted = Date.now(); });

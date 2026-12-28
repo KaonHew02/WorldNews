@@ -6,6 +6,9 @@
   function clone(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
   up({ k: 'hi' });
 
+  /* ---- 小屏幕（iPhone X 宽 375）：太长的一行自己换行，整页不会左右滑 ---- */
+  var css = document.createElement('style'); css.textContent = '@media(max-width:480px){.tag,.links a,.bi a{white-space:normal!important}.links a{display:inline-block}.row>*{min-width:0}}'; document.documentElement.appendChild(css);
+
   /* ---- 网页里面的 # 跳页（换一天、换分页）：先用浏览器自己的，不动的话由这里换 ---- */
   var VH = null, RH = location.hash;
   function un(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
