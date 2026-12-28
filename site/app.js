@@ -75,6 +75,7 @@ function setAtlas() {
   B.places.forEach(function (p) {                                    // 不在清单里的（去过的、另外一版）也放回自己的国家
     if (used[p.id]) return; var x = (p.cc === 'CN' ? cn.kids : rows).filter(function (r) { return p.cc === 'CN' ? p.path[1].indexOf(r.n) >= 0 : r.cc === p.cc; })[0]; if (x) x.it.push({ p: p });
   });
+  rows.forEach(function (r) { r.it = r.it.filter(function (x) { return x.p; }).concat(r.it.filter(function (x) { return !x.p; })); });          // 有详细攻略的排前面
   var s = {}; cn.kids.forEach(function (r) { r.it.forEach(function (x) { var k = x.k || x.p.id; if (!s[k]) { s[k] = 1; cn.it.push(x); } }); }); by['中国'] = cn; rows.unshift(cn);
   var o = memo.open = memo.open || {}; if (o['a:亚洲'] === undefined && innerWidth > 860) o['a:亚洲'] = true;      // 第一次打开就看到国家；手机先看每个洲
   AT = { t: t, s: a.s || {}, cn: cn, G: G, by: by, rows: rows, n: Object.keys(t).length, c: 1 + G.reduce(function (n, g) { return n + g.rows.filter(function (r) { return r.it.length; }).length; }, 0) };
@@ -110,14 +111,17 @@ function treeHtml() {
     }).join('') + '</div>') + '</div>';
   }).join('') + B.tools.filter(function (g) { return g.id !== 'world'; }).map(tool).join('') + '</div>';
 }
+function atName(s, r) {                                               // 已经在澳洲下面了，不用每一趟再写「澳洲」
+  if (r.it.length < 2 || s.indexOf(r.n) !== 0) return s; var x = s.slice(r.n.length); return /^(：| [^·+]|[东西南北中]|古都|黄石|顺化|阿里|昆士兰|红土|塔斯|阿德)/.test(x) ? x.replace(/^[ ：]+/, '') : s;
+}
 function atRow(r, c) {
   var k = 'n:' + r.n, op = !!(memo.open || {})[k];
   return '<div class="' + (op ? 'open' : '') + '"><button class="tr ' + c + (cur.mod === 'land' && cur.arg === r.n ? ' on' : '') + '" data-t="' + esc(k) + '" data-go="#/land/' + esc(r.n) + '" aria-expanded="' + op + '"><span class="chev">' + ic('chev') + '</span>' + (r.cc ? flag(r.cc) : '') + '<span>' + esc(r.n) + '</span><span class="n">' + r.it.length + '</span></button>' + (!op ? '' : '<div class="kids">' + (r.kids ? r.kids.map(function (v) { return atRow(v, 'ct'); }) : r.it.map(function (x) {
-    return x.dup ? '' : x.p ? plHtml(x.p) : '<a class="tr pg' + (cur.mod === 'page' && cur.sub === x.k ? ' on' : '') + '" href="#/page/world/' + x.k + '">' + ic('go') + '<span>' + esc(AT.t[x.k][0]) + '</span></a>'; })).join('') + '</div>') + '</div>';
+    return x.dup ? '' : x.p ? plHtml(x.p) : '<a class="tr pg' + (cur.mod === 'page' && cur.sub === x.k ? ' on' : '') + '" href="#/page/world/' + x.k + '">' + ic('go') + '<span>' + esc(atName(AT.t[x.k][0], r)) + '<small>' + AT.t[x.k][2] + ' 天' + (AT.t[x.k][3] ? '，2 人 RM' + yuan(AT.t[x.k][3]) + '起' : '') + '</small></span></a>'; })).join('') + '</div>') + '</div>';
 }
 function plHtml(p) {
   var k = 'p:' + p.id, op = !!memo.open[k];
-  return '<div class="' + (op ? 'open' : '') + '"><button class="tr pl' + (cur.mod === 'world' && cur.arg === p.id ? ' on' : '') + '" data-t="' + k + '" data-go="#/world/' + p.id + '" aria-expanded="' + op + '"><span class="chev">' + ic('chev') + '</span><span>' + esc(p.name) + '</span></button>' + (op ? '<div class="kids">' + p.pages.map(function (g) { return '<a class="tr pg' + (cur.mod === 'page' && cur.arg === g.id ? ' on' : '') + '" href="#/page/' + g.id + '">' + ic(pic(g.label)) + esc(g.label) + '</a>'; }).join('') + '</div>' : '') + '</div>';
+  return '<div class="' + (op ? 'open' : '') + '"><button class="tr pl' + (cur.mod === 'world' && cur.arg === p.id ? ' on' : '') + '" data-t="' + k + '" data-go="#/world/' + p.id + '" aria-expanded="' + op + '"><span class="chev">' + ic('chev') + '</span><span>' + esc(p.name) + (AT ? '<small>有详细攻略</small>' : '') + '</span></button>' + (op ? '<div class="kids">' + p.pages.map(function (g) { return '<a class="tr pg' + (cur.mod === 'page' && cur.arg === g.id ? ' on' : '') + '" href="#/page/' + g.id + '">' + ic(pic(g.label)) + esc(g.label) + '</a>'; }).join('') + '</div>' : '') + '</div>';
 }
 function nav() {
   if (!B) return; var u = unread(), on = cur.mod === 'page' || cur.mod === 'land' ? 'world' : cur.mod, wo = memo.tree !== false;
